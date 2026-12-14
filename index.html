@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#87d2ed">
-<meta name="description" content="一只系着青色围巾的橘色小猫，在洒满阳光的公园绿道上骑自行车。绿道有上坡、坡顶、下坡和减速带，小猫会根据路况和骑行状态变换表情，刹车会慢慢减速。可调速、按铃、全屏。">
+<meta name="theme-color" id="themeColor" content="#87d2ed">
+<meta name="description" content="一只系着青色围巾的橘色小猫，骑着自行车穿过公园绿道、城市街角和深圳中学泥岗校区。环境与晴、多云、降雨天气随机切换，沿途有上坡、下坡和减速带，小猫会随路况变换表情，刹车会慢慢减速。可调速、按铃、全屏。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23f5a04a'/%3E%3Cellipse cx='32' cy='40' rx='15' ry='12' fill='%23fff8ea'/%3E%3Cellipse cx='15' cy='26' rx='6' ry='8' fill='%23fff8ea'/%3E%3Cellipse cx='26' cy='16' rx='6' ry='8' fill='%23fff8ea'/%3E%3Cellipse cx='38' cy='16' rx='6' ry='8' fill='%23fff8ea'/%3E%3Cellipse cx='49' cy='26' rx='6' ry='8' fill='%23fff8ea'/%3E%3C/svg%3E">
-<title>橘猫的绿道日记 · 公园骑行</title>
+<title>橘猫的绿道日记 · 随机场景骑行</title>
 <style>
   :root {
     --ink: #24483b;
@@ -174,6 +174,10 @@
   }
 
   .weather svg { width: 21px; height: 21px; flex: none; display: block; }
+  .weather .weather-ic { display: none; }
+  .weather[data-weather="sunny"] .wi-sunny,
+  .weather[data-weather="cloudy"] .wi-cloudy,
+  .weather[data-weather="rain"] .wi-rain { display: block; }
   .weather-sep { width: 1px; height: 16px; background: rgba(52, 92, 77, 0.16); }
   .weather-extra { color: #6a887b; font-weight: 600; letter-spacing: 0.06em; }
 
@@ -268,6 +272,88 @@
   .trail-grade:empty { display: none; }
   .trail-profile { flex: 1 1 auto; min-width: 0; height: 42px; align-self: center; opacity: 0.96; }
   .trail-profile svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+  .trail-shuffle {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(47, 100, 81, 0.08);
+    color: #3b6a59;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: background 0.18s ease, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.18s ease;
+  }
+  .trail-shuffle:hover { background: rgba(47, 100, 81, 0.16); color: #234b3d; transform: rotate(24deg); }
+  .trail-shuffle:active { transform: scale(0.92) rotate(-18deg); }
+  .trail-shuffle:focus-visible { outline: 3px solid rgba(242, 152, 69, 0.58); outline-offset: 3px; }
+  .trail-shuffle svg { display: block; width: 18px; height: 18px; }
+  .trail-shuffle.is-spinning svg { animation: shuffleSpin 0.55s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes shuffleSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  /* ---------- environment & weather atmosphere ---------- */
+  .env-group {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.7s ease, visibility 0s linear 0.7s;
+  }
+  .env-group.is-active {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.7s ease, visibility 0s linear 0s;
+  }
+
+  #sunGroup { transition: opacity 0.85s ease, filter 0.85s ease; }
+  .page[data-weather="cloudy"] #sunGroup { opacity: 0.32; filter: blur(1.2px) saturate(0.8); }
+  .page[data-weather="rain"] #sunGroup { opacity: 0; }
+
+  .cloud-layer { transition: filter 0.85s ease, opacity 0.85s ease; }
+  .page[data-weather="cloudy"] .cloud-layer { filter: brightness(0.9) saturate(0.72); opacity: 0.95; }
+  .page[data-weather="rain"] .cloud-layer { filter: brightness(0.7) saturate(0.55); opacity: 0.86; }
+
+  .overcast-layer { opacity: 0; transition: opacity 0.9s ease, filter 0.9s ease; }
+  .page[data-weather="cloudy"] .overcast-layer { opacity: 0.96; }
+  .page[data-weather="rain"] .overcast-layer { opacity: 0.98; filter: brightness(0.8) saturate(0.68); }
+
+  #skyTintCloudy, #skyTintRain { opacity: 0; transition: opacity 0.9s ease; pointer-events: none; }
+  .page[data-weather="cloudy"] #skyTintCloudy { opacity: 0.92; }
+  .page[data-weather="rain"] #skyTintRain { opacity: 0.94; }
+
+  .weather-wash {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+  .cloudy-wash {
+    background: linear-gradient(180deg, rgba(55, 86, 108, 0.2) 0%, rgba(56, 88, 109, 0.1) 46%, rgba(24, 50, 58, 0.08) 100%);
+  }
+  .rain-wash {
+    background: linear-gradient(180deg, rgba(20, 44, 66, 0.34) 0%, rgba(25, 53, 73, 0.22) 46%, rgba(12, 35, 45, 0.26) 100%);
+  }
+  .page[data-weather="cloudy"] .cloudy-wash,
+  .page[data-weather="rain"] .rain-wash { opacity: 1; }
+
+  .bird-layer { transition: opacity 0.6s ease; }
+  .page[data-weather="rain"] .bird-layer { opacity: 0.14; }
+
+  #butterflyLayer { transition: opacity 0.6s ease; }
+  .page[data-weather="rain"] #butterflyLayer { opacity: 0; }
+
+  #petalLayer { transition: opacity 0.8s ease; }
+  .page[data-weather="rain"] #petalLayer { opacity: 0.25; }
+
+  .rain-layer { opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
+  .page[data-weather="rain"] .rain-layer { opacity: 1; }
+
+  .road-puddle { opacity: 0; transition: opacity 0.7s ease; }
+  .page[data-weather="rain"] .road-puddle { opacity: 1; }
 
   /* ---------- bottom-left stats ---------- */
   .stats {
@@ -613,6 +699,8 @@
     .trail-kicker, .trail-profile { display: none; }
     .trail-state { font-size: 14px; gap: 5px; }
     .trail-grade { font-size: 10px; }
+    .trail-shuffle { width: 28px; height: 28px; }
+    .trail-shuffle svg { width: 16px; height: 16px; }
   }
   @media (max-width: 560px) {
     #fsBtn { display: none; }
@@ -624,6 +712,10 @@
     .weather { padding: 0 10px; }
     .dock-btn.bell .btn-label { display: none; }
     input[type="range"] { width: 34vw; }
+  }
+  @media (max-width: 340px) {
+    .weather .weather-ic { display: none !important; }
+    .weather { gap: 0; padding: 0 12px; }
   }
   @media (max-height: 560px) and (min-width: 721px) {
     .topbar { top: 10px; }
@@ -645,11 +737,14 @@
   @media (prefers-reduced-motion: reduce) {
     .brand, .weather, .icon-btn, .stats, .dock, .hint, .trail-hud { animation: none; }
     .status-dot, .trail-icon, .mood-fx * { animation: none !important; }
+    .env-group, #sunGroup, .cloud-layer, .overcast-layer, #skyTintCloudy, #skyTintRain,
+    .weather-wash, #butterflyLayer, #petalLayer, .rain-layer, .road-puddle, .bird-layer { transition: none !important; }
+    .trail-shuffle.is-spinning svg { animation: none !important; }
   }
 </style>
 </head>
 <body>
-<div class="page" id="page">
+<div class="page" id="page" data-env="park" data-weather="sunny">
   <div class="scene-wrap">
     <svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="sceneTitle sceneDesc">
       <title id="sceneTitle">橘色小猫在公园绿道上骑自行车</title>
@@ -1233,12 +1328,458 @@
           <circle cx="0" cy="-13" r="3.2" fill="#5b4e42"/>
           <path d="M -1 -15 C -4 -22 -10 -22 -12 -26 M 1 -15 C 4 -22 10 -22 12 -26" fill="none" stroke="#5b4e42" stroke-width="1.6" stroke-linecap="round"/>
         </g>
+        <!-- ============ extra weather assets ============ -->
+        <linearGradient id="skyTintCloudyGrad" gradientUnits="userSpaceOnUse" x1="0" y1="-120" x2="0" y2="680">
+          <stop offset="0" stop-color="#6f8da1" stop-opacity="0.62"/>
+          <stop offset="0.5" stop-color="#b6cad2" stop-opacity="0.38"/>
+          <stop offset="1" stop-color="#e6dfd2" stop-opacity="0.16"/>
+        </linearGradient>
+        <linearGradient id="skyTintRainGrad" gradientUnits="userSpaceOnUse" x1="0" y1="-120" x2="0" y2="680">
+          <stop offset="0" stop-color="#2f475b" stop-opacity="0.82"/>
+          <stop offset="0.5" stop-color="#607889" stop-opacity="0.6"/>
+          <stop offset="1" stop-color="#98abb0" stop-opacity="0.34"/>
+        </linearGradient>
+
+        <g id="overcastCloudSet">
+          <rect x="0" y="232" width="1600" height="92" fill="#b4c6d0" opacity="0.86"/>
+          <rect x="0" y="292" width="1600" height="44" fill="#96adb9" opacity="0.52"/>
+          <g fill="#b9cad3" opacity="0.96">
+            <path d="M 20 244 C 56 198 112 198 150 216 C 194 164 274 164 314 212 C 366 186 434 204 464 242 L 464 270 L 20 270 Z"/>
+            <path d="M 376 226 C 418 178 484 180 524 204 C 572 154 650 158 690 200 C 746 178 814 194 844 232 L 844 270 L 376 270 Z"/>
+            <path d="M 846 244 C 890 194 958 196 1000 216 C 1048 166 1126 170 1166 212 C 1222 190 1284 204 1314 242 L 1314 270 L 846 270 Z"/>
+            <path d="M 1244 230 C 1286 182 1352 184 1394 206 C 1442 162 1516 166 1556 204 L 1578 246 L 1244 270 Z"/>
+          </g>
+          <g fill="#9db4c0" opacity="0.6">
+            <circle cx="120" cy="278" r="24"/>
+            <circle cx="540" cy="282" r="30"/>
+            <circle cx="980" cy="278" r="26"/>
+            <circle cx="1430" cy="280" r="22"/>
+          </g>
+        </g>
+
+        <pattern id="rainPatternFar" width="112" height="154" patternUnits="userSpaceOnUse">
+          <g fill="none" stroke="#e8f3fb" stroke-linecap="round" stroke-width="1.5" opacity="0.62">
+            <path d="M 16 8 L 6 40"/>
+            <path d="M 64 28 L 54 60"/>
+            <path d="M 98 64 L 88 96"/>
+            <path d="M 30 98 L 20 130"/>
+            <path d="M 76 114 L 66 146"/>
+          </g>
+        </pattern>
+        <pattern id="rainPatternNear" width="184" height="244" patternUnits="userSpaceOnUse">
+          <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="2.4" opacity="0.38">
+            <path d="M 34 12 L 19 54"/>
+            <path d="M 120 48 L 105 90"/>
+            <path d="M 74 112 L 59 154"/>
+            <path d="M 160 146 L 145 188"/>
+            <path d="M 26 182 L 11 224"/>
+            <path d="M 126 196 L 111 238"/>
+          </g>
+        </pattern>
+
+        <!-- ============ city assets ============ -->
+        <pattern id="cityWinA" width="26" height="30" patternUnits="userSpaceOnUse">
+          <rect x="6" y="6" width="14" height="17" rx="2" fill="#385966" opacity="0.78"/>
+          <rect x="8" y="8" width="9" height="4" rx="1" fill="#c2e4ee" opacity="0.34"/>
+        </pattern>
+        <pattern id="cityWinB" width="22" height="26" patternUnits="userSpaceOnUse">
+          <rect x="5" y="5" width="12" height="15" rx="2" fill="#2f505b" opacity="0.8"/>
+          <rect x="7" y="7" width="7" height="3" rx="1" fill="#b7dfeb" opacity="0.36"/>
+        </pattern>
+        <pattern id="cityWinC" width="34" height="40" patternUnits="userSpaceOnUse">
+          <rect x="5" y="6" width="24" height="28" rx="2" fill="#3d616e" opacity="0.75"/>
+          <path d="M 17 6 V 34 M 5 20 H 29" fill="none" stroke="#7fa3b0" stroke-width="1.5" opacity="0.6"/>
+          <rect x="8" y="9" width="15" height="5" fill="#c2e6f0" opacity="0.25"/>
+        </pattern>
+        <pattern id="cityGlass" width="18" height="24" patternUnits="userSpaceOnUse">
+          <rect width="18" height="24" fill="#4f8795"/>
+          <rect x="0" y="0" width="18" height="10" fill="#8fc0cc" opacity="0.35"/>
+          <rect x="0" y="23" width="18" height="1" fill="#366571" opacity="0.7"/>
+          <rect x="17" width="1" height="24" fill="#366571" opacity="0.55"/>
+        </pattern>
+
+        <g id="citySkylineSet">
+          <g fill="#a7c5d2">
+            <rect x="22" y="360" width="84" height="250" rx="3"/>
+            <rect x="112" y="424" width="54" height="186" rx="2"/>
+            <rect x="176" y="306" width="56" height="304" rx="2"/>
+            <rect x="468" y="426" width="82" height="184" rx="3"/>
+            <rect x="560" y="372" width="70" height="238" rx="2"/>
+            <rect x="910" y="410" width="78" height="200" rx="3"/>
+            <rect x="1000" y="342" width="88" height="268" rx="3"/>
+            <rect x="1262" y="344" width="88" height="266" rx="3"/>
+            <rect x="1380" y="398" width="70" height="212" rx="2"/>
+            <rect x="1464" y="332" width="92" height="278" rx="3"/>
+          </g>
+          <g fill="#8fb2c3">
+            <path d="M 238 610 L 244 360 Q 250 232 276 166 Q 302 232 308 360 L 314 610 Z"/>
+            <path d="M 268 610 L 271 360 Q 274 246 276 198 Q 278 246 281 360 L 284 610 Z" fill="#b8d4df" opacity="0.35"/>
+            <rect x="726" y="190" width="58" height="420"/>
+            <path d="M 726 194 L 755 132 L 784 194 Z"/>
+            <rect x="750" y="84" width="8" height="54"/>
+            <path d="M 1078 610 L 1096 302 Q 1104 204 1128 130 Q 1152 204 1160 302 L 1178 610 Z" fill="#96b9c9"/>
+            <path d="M 1128 58 L 1128 130" fill="none" stroke="#88abba" stroke-width="5" stroke-linecap="round"/>
+          </g>
+          <g fill="#b3d0dc" opacity="0.82">
+            <rect x="1192" y="420" width="58" height="190" rx="2"/>
+            <rect x="1310" y="286" width="38" height="324" rx="2"/>
+            <rect x="351" y="468" width="90" height="142" rx="3"/>
+          </g>
+          <g fill="none" stroke="#87abba" stroke-width="3" stroke-linecap="round">
+            <path d="M 204 306 V 266 M 66 360 V 330 M 1460 332 V 300"/>
+          </g>
+          <g fill="#d5e9ef" opacity="0.4">
+            <rect x="36" y="378" width="56" height="5" rx="2.5"/><rect x="36" y="394" width="56" height="5" rx="2.5"/><rect x="36" y="410" width="56" height="5" rx="2.5"/><rect x="36" y="426" width="56" height="5" rx="2.5"/>
+            <rect x="1014" y="360" width="60" height="5" rx="2.5"/><rect x="1014" y="376" width="60" height="5" rx="2.5"/><rect x="1014" y="392" width="60" height="5" rx="2.5"/>
+            <rect x="1276" y="362" width="60" height="5" rx="2.5"/><rect x="1276" y="378" width="60" height="5" rx="2.5"/><rect x="1276" y="394" width="60" height="5" rx="2.5"/>
+            <rect x="480" y="444" width="58" height="5" rx="2.5"/><rect x="480" y="460" width="58" height="5" rx="2.5"/>
+          </g>
+        </g>
+
+        <g id="cityBuildingSet">
+          <!-- sand flower shop -->
+          <g>
+            <rect x="24" y="332" width="150" height="270" fill="#d8bea0"/>
+            <rect x="24" y="332" width="150" height="15" fill="#c4a889"/>
+            <rect x="36" y="364" width="126" height="160" fill="url(#cityWinB)"/>
+            <rect x="30" y="316" width="42" height="18" rx="3" fill="#c5a98a"/>
+            <rect x="34" y="536" width="130" height="22" rx="5" fill="#f5e8d1"/>
+            <text x="99" y="552" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="14" font-weight="700" fill="#9c553f">花店</text>
+            <rect x="30" y="560" width="138" height="12" rx="6" fill="#d86855"/>
+            <rect x="36" y="576" width="126" height="24" rx="3" fill="#f0c478" opacity="0.85"/>
+            <rect x="120" y="562" width="28" height="40" rx="2" fill="#6b5647"/>
+            <path d="M 24 332 H 174" fill="none" stroke="#3d5661" stroke-width="2" opacity="0.35"/>
+          </g>
+          <!-- blue-grey café -->
+          <g>
+            <rect x="196" y="246" width="164" height="356" fill="#76929e"/>
+            <rect x="196" y="246" width="164" height="14" fill="#91a9b3"/>
+            <rect x="208" y="274" width="140" height="232" fill="url(#cityWinA)"/>
+            <rect x="300" y="214" width="34" height="24" rx="4" fill="#bac8ce"/>
+            <path d="M 256 246 V 208 M 236 220 H 276" fill="none" stroke="#4a656f" stroke-width="3" stroke-linecap="round"/>
+            <rect x="206" y="520" width="72" height="22" rx="5" fill="#f4e8d2"/>
+            <text x="242" y="536" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="14" font-weight="700" fill="#355f6b">咖啡</text>
+            <rect x="200" y="546" width="156" height="12" rx="6" fill="#3c7c88"/>
+            <rect x="206" y="562" width="144" height="38" rx="3" fill="#f3d08c" opacity="0.85"/>
+            <rect x="214" y="562" width="40" height="38" fill="#6a5544"/>
+            <path d="M 226 566 C 236 584 252 584 262 566" fill="none" stroke="#355f6b" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+          </g>
+          <!-- terracotta book bar -->
+          <g>
+            <rect x="380" y="356" width="152" height="246" fill="#c1775b"/>
+            <rect x="380" y="356" width="152" height="14" fill="#d39276"/>
+            <rect x="392" y="384" width="128" height="150" fill="url(#cityWinB)"/>
+            <rect x="388" y="536" width="136" height="22" rx="5" fill="#f5e8d1"/>
+            <text x="456" y="552" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="14" font-weight="700" fill="#824633">书吧</text>
+            <rect x="384" y="560" width="144" height="12" rx="6" fill="#d86855"/>
+            <rect x="390" y="576" width="132" height="24" rx="3" fill="#f0c478" opacity="0.85"/>
+            <rect x="492" y="562" width="28" height="40" rx="2" fill="#6b5647"/>
+            <path d="M 456 356 V 328" fill="none" stroke="#7c5142" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="456" cy="324" r="4" fill="#f1c15d"/>
+          </g>
+          <!-- glass office block -->
+          <g>
+            <rect x="556" y="178" width="168" height="424" fill="url(#cityGlass)" stroke="#3c6672" stroke-width="2"/>
+            <rect x="566" y="162" width="148" height="18" rx="3" fill="#9bbdc8"/>
+            <path d="M 640 162 V 126 M 618 126 H 662" fill="none" stroke="#456e7a" stroke-width="3" stroke-linecap="round"/>
+            <path d="M 574 190 L 630 602 L 666 602 L 610 190 Z" fill="#ffffff" opacity="0.16"/>
+            <path d="M 672 190 L 724 602 L 744 602 L 696 190 Z" fill="#ffffff" opacity="0.1"/>
+            <rect x="604" y="506" width="72" height="62" rx="4" fill="#2e5964" opacity="0.65"/>
+            <rect x="620" y="522" width="40" height="12" rx="6" fill="#f3d58e" opacity="0.9"/>
+            <rect x="594" y="574" width="92" height="26" rx="4" fill="#f2d38b"/>
+            <rect x="628" y="584" width="24" height="28" fill="#3f5d66"/>
+          </g>
+          <!-- cream bakery -->
+          <g>
+            <rect x="748" y="312" width="150" height="290" fill="#d7c4a2"/>
+            <rect x="748" y="312" width="150" height="14" fill="#e5d5b7"/>
+            <rect x="760" y="340" width="126" height="176" fill="url(#cityWinC)"/>
+            <rect x="760" y="294" width="38" height="18" rx="3" fill="#c5b08f"/>
+            <rect x="754" y="538" width="138" height="20" rx="5" fill="#f7ecd8"/>
+            <text x="823" y="553" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="14" font-weight="700" fill="#8a6b39">面包房</text>
+            <rect x="750" y="562" width="146" height="11" rx="5.5" fill="#c98a4a"/>
+            <rect x="756" y="576" width="134" height="24" rx="3" fill="#f3d18f" opacity="0.85"/>
+          </g>
+          <!-- blue-grey block with Shenzhen billboard -->
+          <g>
+            <rect x="924" y="264" width="170" height="338" fill="#8b9eaa"/>
+            <rect x="924" y="264" width="170" height="14" fill="#aabac2"/>
+            <rect x="936" y="294" width="146" height="232" fill="url(#cityWinA)"/>
+            <path d="M 956 264 V 230 M 1062 264 V 230" fill="none" stroke="#4a626d" stroke-width="4"/>
+            <rect x="934" y="196" width="150" height="40" rx="8" fill="#f5ebd8" stroke="#cbbba0" stroke-width="2"/>
+            <text x="1009" y="223" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="22" font-weight="800" letter-spacing="3" fill="#2f5a66">深圳</text>
+            <rect x="932" y="548" width="154" height="12" rx="6" fill="#cf7b5d"/>
+            <rect x="936" y="564" width="146" height="34" rx="3" fill="#f1ca82" opacity="0.85"/>
+            <rect x="1020" y="548" width="28" height="52" rx="2" fill="#6b5545"/>
+          </g>
+          <!-- salmon convenience store -->
+          <g>
+            <rect x="1116" y="356" width="162" height="246" fill="#d19a7e"/>
+            <rect x="1116" y="356" width="162" height="14" fill="#e0b297"/>
+            <rect x="1128" y="384" width="138" height="150" fill="url(#cityWinB)"/>
+            <rect x="1140" y="334" width="58" height="24" rx="4" fill="#aab6ba"/>
+            <rect x="1122" y="536" width="150" height="22" rx="5" fill="#f8eddb"/>
+            <text x="1197" y="552" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="14" font-weight="700" fill="#8d4e3b">便利店</text>
+            <rect x="1118" y="560" width="158" height="12" rx="6" fill="#3f7f78"/>
+            <rect x="1124" y="576" width="146" height="24" rx="3" fill="#f5d18f" opacity="0.85"/>
+            <rect x="1234" y="562" width="28" height="40" rx="2" fill="#6b5647"/>
+          </g>
+          <!-- tall teal-grey block -->
+          <g>
+            <rect x="1298" y="236" width="174" height="366" fill="#6f8f9c"/>
+            <rect x="1298" y="236" width="174" height="14" fill="#89a5b0"/>
+            <rect x="1310" y="264" width="150" height="264" fill="url(#cityWinA)"/>
+            <path d="M 1340 236 V 196 M 1430 236 V 206" fill="none" stroke="#415b66" stroke-width="3.5" stroke-linecap="round"/>
+            <rect x="1306" y="430" width="46" height="24" rx="4" fill="#d1dfe4"/>
+            <rect x="1304" y="548" width="162" height="12" rx="6" fill="#d7b176"/>
+            <rect x="1308" y="564" width="154" height="34" rx="3" fill="#f3d291" opacity="0.85"/>
+            <rect x="1316" y="564" width="36" height="34" fill="#615044"/>
+          </g>
+          <!-- last small block -->
+          <g>
+            <rect x="1486" y="360" width="98" height="242" fill="#c5b193"/>
+            <rect x="1486" y="360" width="98" height="12" fill="#d7c6aa"/>
+            <rect x="1496" y="386" width="78" height="146" fill="url(#cityWinC)"/>
+            <rect x="1484" y="336" width="40" height="24" rx="3" fill="#b4c2c8"/>
+            <rect x="1490" y="540" width="90" height="48" rx="3" fill="#f2d28d" opacity="0.85"/>
+          </g>
+        </g>
+
+        <g id="streetTree">
+          <rect x="-5" y="-80" width="10" height="84" rx="3" fill="#87684e"/>
+          <circle cx="-24" cy="-104" r="34" fill="#5d9c70"/>
+          <circle cx="22" cy="-110" r="36" fill="#6fae7d"/>
+          <circle cx="0" cy="-138" r="38" fill="#7dbd88"/>
+          <circle cx="-18" cy="-146" r="24" fill="#93cf99"/>
+          <g fill="#4a8260" opacity="0.5">
+            <ellipse cx="-28" cy="-96" rx="10" ry="4.5" transform="rotate(-24 -28 -96)"/>
+            <ellipse cx="32" cy="-126" rx="9" ry="4" transform="rotate(25 32 -126)"/>
+          </g>
+        </g>
+
+        <g id="cityLamp">
+          <rect x="-5" y="-150" width="10" height="153" rx="4" fill="#42565d"/>
+          <path d="M 0 -150 Q 4 -176 34 -176 H 44" fill="none" stroke="#42565d" stroke-width="8" stroke-linecap="round"/>
+          <rect x="32" y="-179" width="26" height="9" rx="4.5" fill="#f7df97" stroke="#7c7356" stroke-width="2"/>
+          <circle cx="45" cy="-173" r="30" fill="url(#lampGlow)" opacity="0.5"/>
+          <rect x="-9" y="-4" width="18" height="6" rx="3" fill="#33474c"/>
+        </g>
+
+        <g id="cityBusStop">
+          <rect x="-4" y="-146" width="8" height="150" rx="3" fill="#42565e"/>
+          <rect x="-44" y="-190" width="88" height="70" rx="12" fill="#3d84a0" stroke="#2f6177" stroke-width="2.5"/>
+          <circle cx="-22" cy="-170" r="9" fill="#f5efe3"/>
+          <path d="M -26 -170 H -18 M -22 -174 V -166" fill="none" stroke="#3d84a0" stroke-width="2" stroke-linecap="round"/>
+          <text x="8" y="-162" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="19" font-weight="700" fill="#fff8ec">公交</text>
+          <path d="M -28 -146 H 26 M -28 -136 H 14" fill="none" stroke="#fff8ec" stroke-width="3" stroke-linecap="round" opacity="0.65"/>
+          <rect x="-38" y="-120" width="76" height="8" rx="4" fill="#42565e"/>
+          <rect x="-30" y="-112" width="60" height="40" rx="5" fill="#eef2ef" stroke="#40565d" stroke-width="2"/>
+          <path d="M -20 -100 H 18 M -20 -90 H 28" fill="none" stroke="#8ea1a8" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+
+        <g id="cityMetro">
+          <rect x="-4" y="-146" width="8" height="150" rx="3" fill="#3d564e"/>
+          <rect x="-36" y="-184" width="72" height="60" rx="14" fill="#2f8e71" stroke="#236e58" stroke-width="2.5"/>
+          <circle cx="-17" cy="-162" r="8" fill="#f8f2e4"/>
+          <path d="M -21 -162 H -13 M -17 -166 V -158" fill="none" stroke="#2f8e71" stroke-width="2" stroke-linecap="round"/>
+          <text x="9" y="-154" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="19" font-weight="700" fill="#fff8ec">地铁</text>
+          <path d="M -28 -134 H 28" fill="none" stroke="#f8f2e4" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+        </g>
+
+        <g id="cityPropsSet">
+          <use href="#streetTree" transform="translate(94 600) scale(0.76)"/>
+          <use href="#cityLamp" transform="translate(232 600)"/>
+          <use href="#streetTree" transform="translate(394 600) scale(0.62)"/>
+          <use href="#cityBusStop" transform="translate(560 600) scale(0.9)"/>
+          <use href="#streetTree" transform="translate(750 600) scale(0.7)"/>
+          <use href="#cityLamp" transform="translate(928 600) scale(0.95)"/>
+          <use href="#streetTree" transform="translate(1112 600) scale(0.66)"/>
+          <use href="#cityMetro" transform="translate(1280 600) scale(0.95)"/>
+          <use href="#streetTree" transform="translate(1468 600) scale(0.7)"/>
+        </g>
+
+        <g id="cityLaneSet">
+          <g fill="#f4efe4" opacity="0.52">
+            <rect x="18" y="626" width="46" height="5" rx="2.5"/>
+            <rect x="162" y="626" width="46" height="5" rx="2.5"/>
+            <rect x="306" y="626" width="46" height="5" rx="2.5"/>
+            <rect x="450" y="626" width="46" height="5" rx="2.5"/>
+            <rect x="594" y="626" width="46" height="5" rx="2.5"/>
+            <rect x="738" y="626" width="46" height="5" rx="2.5"/>
+            <rect x="882" y="626" width="46" height="5" rx="2.5"/>
+            <rect x="1026" y="626" width="46" height="5" rx="2.5"/>
+            <rect x="1170" y="626" width="46" height="5" rx="2.5"/>
+            <rect x="1314" y="626" width="46" height="5" rx="2.5"/>
+            <rect x="1458" y="626" width="46" height="5" rx="2.5"/>
+          </g>
+          <g fill="none" stroke="#b9ae99" stroke-width="2" stroke-linecap="round" opacity="0.55">
+            <path d="M 96 599 V 608 M 256 599 V 608 M 416 599 V 608 M 576 599 V 608 M 736 599 V 608 M 896 599 V 608 M 1056 599 V 608 M 1216 599 V 608 M 1376 599 V 608 M 1536 599 V 608"/>
+          </g>
+        </g>
+
+        <g id="carSedan">
+          <ellipse cx="0" cy="0" rx="53" ry="5" fill="#233238" opacity="0.2"/>
+          <path d="M -52 -9 C -52 -18 -45 -22 -36 -23 L -26 -25 L -15 -43 C -11 -50 -2 -53 8 -53 C 20 -53 30 -46 35 -35 L 40 -24 C 48 -23 54 -18 54 -9 L 54 -4 L -52 -4 Z" fill="currentColor"/>
+          <path d="M -12 -47 C -7 -51 0 -52 8 -52 C 18 -52 25 -48 30 -40" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.22"/>
+          <path d="M -22 -27 L -13 -41 C -9 -45 -4 -46 2 -45 L 2 -27 Z" fill="#cde9f2" opacity="0.92"/>
+          <path d="M 8 -46 C 16 -46 23 -42 28 -33 L 33 -27 L 8 -27 Z" fill="#cde9f2" opacity="0.92"/>
+          <ellipse cx="-47" cy="-17" rx="5" ry="4" fill="#fff0b5"/>
+          <rect x="48" y="-19" width="6" height="8" rx="2" fill="#ec6e5c"/>
+          <circle cx="-32" cy="-9.5" r="9.5" fill="#27363a"/><circle cx="-32" cy="-9.5" r="4.2" fill="#efe4d0"/>
+          <circle cx="32" cy="-9.5" r="9.5" fill="#27363a"/><circle cx="32" cy="-9.5" r="4.2" fill="#efe4d0"/>
+        </g>
+
+        <g id="carTaxi">
+          <use href="#carSedan"/>
+          <rect x="-5" y="-64" width="22" height="10" rx="4" fill="#fff3c4" stroke="#b16b3f" stroke-width="2"/>
+          <path d="M -37 -20 H -22 M 22 -20 H 38" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.35"/>
+        </g>
+
+        <g id="carVan">
+          <ellipse cx="0" cy="0" rx="62" ry="6" fill="#233238" opacity="0.2"/>
+          <path d="M -60 -8 C -60 -19 -52 -24 -44 -25 L -38 -52 C -36 -58 -30 -60 -24 -60 L 46 -60 C 54 -60 60 -54 60 -46 L 60 -8 L 60 -4 L -60 -4 Z" fill="currentColor"/>
+          <path d="M -34 -53 L 42 -53 L 42 -29 L -38 -29 Z" fill="#cfe7ee" opacity="0.9"/>
+          <path d="M 6 -54 V -28" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.55"/>
+          <path d="M 12 -44 H 36 M 12 -36 H 36" fill="none" stroke="#3e7b8a" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+          <ellipse cx="-55" cy="-17" rx="5" ry="4" fill="#fff0b5"/>
+          <rect x="54" y="-19" width="6" height="8" rx="2" fill="#ec6e5c"/>
+          <circle cx="-36" cy="-9.5" r="9.5" fill="#27363a"/><circle cx="-36" cy="-9.5" r="4.2" fill="#efe4d0"/>
+          <circle cx="36" cy="-9.5" r="9.5" fill="#27363a"/><circle cx="36" cy="-9.5" r="4.2" fill="#efe4d0"/>
+        </g>
+
+        <g id="carBus">
+          <ellipse cx="0" cy="0" rx="88" ry="7" fill="#233238" opacity="0.2"/>
+          <rect x="-84" y="-66" width="168" height="60" rx="10" fill="currentColor"/>
+          <rect x="-84" y="-66" width="168" height="12" rx="6" fill="#ffffff" opacity="0.2"/>
+          <rect x="-78" y="-52" width="150" height="28" rx="4" fill="#cfe8ef" opacity="0.9"/>
+          <path d="M -58 -52 V -24 M -28 -52 V -24 M 2 -52 V -24 M 32 -52 V -24" fill="none" stroke="#3f6570" stroke-width="3" opacity="0.5"/>
+          <rect x="-74" y="-18" width="136" height="4" rx="2" fill="#ffffff" opacity="0.3"/>
+          <rect x="-76" y="-58" width="34" height="12" rx="3" fill="#f8d980"/>
+          <text x="-59" y="-49" text-anchor="middle" font-family="Arial,sans-serif" font-size="8.5" font-weight="700" fill="#2c4b54">M203</text>
+          <ellipse cx="-80" cy="-18" rx="5" ry="4" fill="#fff0b5"/>
+          <rect x="80" y="-24" width="4" height="10" rx="2" fill="#ec6e5c"/>
+          <circle cx="-52" cy="-9.5" r="10" fill="#27363a"/><circle cx="-52" cy="-9.5" r="4.4" fill="#efe4d0"/>
+          <circle cx="50" cy="-9.5" r="10" fill="#27363a"/><circle cx="50" cy="-9.5" r="4.4" fill="#efe4d0"/>
+        </g>
+
+        <!-- ============ Shenzhen Middle School, Nigang campus ============ -->
+        <pattern id="brickRed" width="32" height="14" patternUnits="userSpaceOnUse">
+          <rect width="32" height="14" fill="#b55d43"/>
+          <rect x="0" y="0" width="16" height="7" fill="#c2684c"/>
+          <rect x="16" y="7" width="16" height="7" fill="#aa553d"/>
+          <path d="M 0 0 H 32 M 0 7 H 32 M 0 0 V 7 M 16 0 V 7 M 8 7 V 14 M 24 7 V 14" fill="none" stroke="#8f4634" stroke-width="1" opacity="0.55"/>
+        </pattern>
+        <pattern id="schoolWinA" width="38" height="50" patternUnits="userSpaceOnUse">
+          <rect x="7" y="8" width="24" height="32" rx="2" fill="#4b6268"/>
+          <path d="M 19 8 V 40 M 7 24 H 31" fill="none" stroke="#ead8b6" stroke-width="2.2"/>
+          <rect x="9" y="10" width="10" height="6" fill="#c1dce1" opacity="0.25"/>
+        </pattern>
+        <pattern id="schoolWinB" width="30" height="46" patternUnits="userSpaceOnUse">
+          <rect x="6" y="7" width="18" height="31" rx="2" fill="#506970"/>
+          <path d="M 15 7 V 38 M 6 22 H 24" fill="none" stroke="#ead8b6" stroke-width="1.8"/>
+        </pattern>
+
+        <g id="schoolCampusSet">
+          <!-- back towers -->
+          <g>
+            <rect x="68" y="246" width="164" height="404" fill="url(#brickRed)"/>
+            <rect x="60" y="234" width="180" height="22" rx="4" fill="#ead8b6" stroke="#c5ad86" stroke-width="2"/>
+            <rect x="76" y="270" width="8" height="372" fill="#ead8b6" opacity="0.8"/>
+            <rect x="216" y="270" width="8" height="372" fill="#ead8b6" opacity="0.8"/>
+            <rect x="92" y="288" width="116" height="342" fill="url(#schoolWinB)"/>
+            <rect x="68" y="420" width="164" height="8" fill="#ead8b6" opacity="0.7"/>
+            <rect x="68" y="532" width="164" height="8" fill="#ead8b6" opacity="0.7"/>
+          </g>
+          <g>
+            <rect x="1372" y="214" width="164" height="436" fill="url(#brickRed)"/>
+            <rect x="1364" y="202" width="180" height="22" rx="4" fill="#ead8b6" stroke="#c5ad86" stroke-width="2"/>
+            <rect x="1380" y="238" width="8" height="404" fill="#ead8b6" opacity="0.8"/>
+            <rect x="1520" y="238" width="8" height="404" fill="#ead8b6" opacity="0.8"/>
+            <rect x="1396" y="252" width="116" height="378" fill="url(#schoolWinB)"/>
+            <rect x="1372" y="400" width="164" height="8" fill="#ead8b6" opacity="0.7"/>
+            <rect x="1372" y="520" width="164" height="8" fill="#ead8b6" opacity="0.7"/>
+          </g>
+          <g>
+            <rect x="286" y="314" width="116" height="336" fill="url(#brickRed)"/>
+            <rect x="280" y="304" width="128" height="18" rx="4" fill="#ead8b6" stroke="#c5ad86" stroke-width="2"/>
+            <rect x="300" y="336" width="88" height="284" fill="url(#schoolWinA)"/>
+          </g>
+          <g>
+            <rect x="1200" y="302" width="116" height="348" fill="url(#brickRed)"/>
+            <rect x="1194" y="292" width="128" height="18" rx="4" fill="#ead8b6" stroke="#c5ad86" stroke-width="2"/>
+            <rect x="1214" y="322" width="88" height="298" fill="url(#schoolWinA)"/>
+          </g>
+
+          <!-- sloping brick wings with grey tile and cream stone eaves -->
+          <path d="M 196 650 L 196 446 L 318 360 L 592 502 L 592 650 Z" fill="url(#brickRed)"/>
+          <path d="M 196 446 L 318 360 L 592 502" fill="none" stroke="#6e7476" stroke-width="15" stroke-linejoin="round"/>
+          <path d="M 196 446 L 318 360 L 592 502" fill="none" stroke="#ebd9b8" stroke-width="9" stroke-linejoin="round"/>
+          <path d="M 214 470 L 318 393 L 574 518" fill="none" stroke="#ead8b6" stroke-width="5" opacity="0.7" stroke-linejoin="round"/>
+          <rect x="254" y="500" width="284" height="74" fill="url(#schoolWinA)"/>
+          <path d="M 1404 650 L 1404 446 L 1282 360 L 1008 502 L 1008 650 Z" fill="url(#brickRed)"/>
+          <path d="M 1404 446 L 1282 360 L 1008 502" fill="none" stroke="#6e7476" stroke-width="15" stroke-linejoin="round"/>
+          <path d="M 1404 446 L 1282 360 L 1008 502" fill="none" stroke="#ebd9b8" stroke-width="9" stroke-linejoin="round"/>
+          <path d="M 1386 470 L 1282 393 L 1026 518" fill="none" stroke="#ead8b6" stroke-width="5" opacity="0.7" stroke-linejoin="round"/>
+          <rect x="1062" y="500" width="284" height="74" fill="url(#schoolWinA)"/>
+
+          <!-- central clock gate -->
+          <rect x="592" y="458" width="416" height="192" fill="url(#brickRed)"/>
+          <rect x="584" y="450" width="432" height="16" rx="4" fill="#ead8b6" stroke="#c5ad86" stroke-width="2"/>
+          <path d="M 684 466 L 684 386 Q 684 326 800 298 Q 916 326 916 386 L 916 466 Z" fill="#ecd9b6" stroke="#c9b18a" stroke-width="3"/>
+          <g transform="translate(800 382)">
+            <circle r="35" fill="#f8f1e1" stroke="#a9916b" stroke-width="4"/>
+            <circle r="26" fill="#fdf9ef" stroke="#b7a585" stroke-width="2"/>
+            <g fill="none" stroke="#6b5b45" stroke-linecap="round">
+              <path d="M 0 -25 V -20 M 0 25 V 20 M 25 0 H 20 M -25 0 H -20" stroke-width="2.6"/>
+              <path d="M 0 0 L 0 -17" stroke-width="4"/>
+              <path d="M 0 0 L 12 7" stroke-width="3.4"/>
+            </g>
+            <circle r="3" fill="#6b5b45"/>
+          </g>
+          <rect x="682" y="462" width="236" height="36" rx="6" fill="#f7ecd6" stroke="#b69a72" stroke-width="2"/>
+          <text x="800" y="486" text-anchor="middle" font-family="'KaiTi','STKaiti','Kaiti SC','Noto Serif SC',serif" font-size="20" font-weight="700" letter-spacing="1.5" fill="#7d3c2b">深圳中学泥岗校区</text>
+          <path d="M 706 650 L 706 552 Q 706 520 742 514 L 858 514 Q 894 520 894 552 L 894 650 Z" fill="#3d4c4b" stroke="#ead8b6" stroke-width="6"/>
+          <g fill="none" stroke="#c9b38b" stroke-width="3" opacity="0.55">
+            <path d="M 742 556 V 644 M 770 556 V 644 M 800 556 V 644 M 830 556 V 644 M 858 556 V 644"/>
+            <path d="M 722 556 H 878"/>
+          </g>
+          <rect x="592" y="458" width="24" height="192" fill="#ead8b6" opacity="0.55"/>
+          <rect x="984" y="458" width="24" height="192" fill="#ead8b6" opacity="0.55"/>
+          <rect x="592" y="458" width="416" height="8" fill="#8f4634" opacity="0.25"/>
+        </g>
+
+        <g id="schoolPropsSet">
+          <use href="#bushA" transform="translate(152 650) scale(0.58)"/>
+          <use href="#treeRound" transform="translate(60 650) scale(0.58)"/>
+          <use href="#treeRound" transform="translate(1542 650) scale(0.62)"/>
+          <use href="#bushB" transform="translate(1450 650) scale(0.56)"/>
+        </g>
+
+        <g id="schoolSignSet">
+          <ellipse cx="800" cy="656" rx="480" ry="16" fill="#586a4c" opacity="0.2"/>
+          <path d="M 326 656 L 358 514 L 1242 514 L 1274 656 Z" fill="url(#brickRed)" stroke="#8f4936" stroke-width="3"/>
+          <path d="M 358 514 L 1242 514 L 1236 534 L 364 534 Z" fill="#7d3f2e" opacity="0.16"/>
+          <rect x="342" y="494" width="916" height="24" rx="6" fill="#f0e2c6" stroke="#c8b48d" stroke-width="3"/>
+          <g transform="translate(512 576)">
+            <circle r="35" fill="#eadabd" stroke="#c6ae86" stroke-width="3"/>
+            <circle r="26" fill="none" stroke="#ab906b" stroke-width="1.8" opacity="0.7"/>
+            <path d="M -16 -2 C -6 -15 10 -15 18 -2 C 8 -6 -2 2 -16 -2 Z" fill="#a17e57"/>
+            <path d="M -17 6 C -5 0 8 2 19 9 C 9 8 -4 10 -17 6 Z" fill="#8f6c48"/>
+            <path d="M -15 -10 C -8 -15 0 -15 6 -12" fill="none" stroke="#b49770" stroke-width="1.5" opacity="0.9"/>
+          </g>
+          <text x="890" y="588" text-anchor="middle" font-family="'STKaiti','KaiTi','Kaiti SC','Noto Serif SC',serif" font-size="66" font-weight="700" letter-spacing="8" fill="#f7ecd6" stroke="#8e4b37" stroke-width="1.3" paint-order="stroke">深圳中學</text>
+          <g transform="translate(890 620)">
+            <rect x="-104" y="-15" width="208" height="30" rx="7" fill="#f6ead2" stroke="#b69a72" stroke-width="2"/>
+            <text x="0" y="5" text-anchor="middle" font-family="'KaiTi','STKaiti','Kaiti SC','Noto Serif SC',serif" font-size="18" font-weight="700" letter-spacing="2" fill="#824431">泥岗校区</text>
+          </g>
+        </g>
+
       </defs>
 
       <!-- ============ sky ============ -->
       <rect x="-800" y="-500" width="3200" height="1800" fill="url(#skyGrad)"/>
 
-      <g transform="translate(1280 166)">
+      <g id="sunGroup" transform="translate(1280 166)">
         <circle r="196" fill="url(#sunGlow)"/>
         <g id="sunRays" fill="none" stroke="#fff3c0" stroke-width="5" stroke-linecap="round" opacity="0.5">
           <path d="M 88 0 H 110 M -88 0 H -110 M 0 88 V 110 M 0 -88 V -110 M 62 62 L 78 78 M -62 -62 L -78 -78 M 62 -62 L 78 -78 M -62 62 L -78 78"/>
@@ -1247,16 +1788,26 @@
         <circle cx="-22" cy="-20" r="24" fill="#ffffff" opacity="0.22"/>
       </g>
 
-      <g class="layer" data-speed="0.055" data-period="1600">
+      <g class="layer cloud-layer" data-speed="0.055" data-period="1600">
         <use href="#cloudSet"/>
         <use href="#cloudSet" x="1600"/>
       </g>
 
-      <g class="layer" data-speed="0.085" data-period="1600">
+      <g class="layer overcast-layer" data-speed="0.04" data-period="1600">
+        <use href="#overcastCloudSet"/>
+        <use href="#overcastCloudSet" x="1600"/>
+      </g>
+
+      <g class="layer bird-layer" data-speed="0.085" data-period="1600">
         <use href="#birdSet"/>
         <use href="#birdSet" x="1600"/>
       </g>
 
+      <rect id="skyTintCloudy" x="-100" y="-120" width="1800" height="820" fill="url(#skyTintCloudyGrad)"/>
+      <rect id="skyTintRain" x="-100" y="-120" width="1800" height="820" fill="url(#skyTintRainGrad)"/>
+
+      <!-- ============ environment: park greenway ============ -->
+      <g id="envPark" class="env-group" data-env="park">
       <g class="layer" data-speed="0.13" data-period="1600">
         <use href="#hillFarShape" fill="url(#hillFarGrad)"/>
         <use href="#hillFarShape" x="1600" fill="url(#hillFarGrad)"/>
@@ -1318,6 +1869,51 @@
       </g>
 
       <g id="butterflyLayer" class="layer" data-speed="0.46" data-period="1600"></g>
+      </g>
+
+      <!-- ============ environment: city ============ -->
+      <g id="envCity" class="env-group" data-env="city">
+        <g class="layer" data-speed="0.10" data-period="1600">
+          <use href="#citySkylineSet"/>
+          <use href="#citySkylineSet" x="1600"/>
+        </g>
+        <g class="layer" data-speed="0.22" data-period="1600">
+          <use href="#cityBuildingSet"/>
+          <use href="#cityBuildingSet" x="1600"/>
+        </g>
+        <g class="layer" data-speed="0.44" data-period="1600">
+          <use href="#cityPropsSet"/>
+          <use href="#cityPropsSet" x="1600"/>
+        </g>
+        <g id="cityStreetBase">
+          <rect x="-100" y="596" width="1800" height="14" fill="#d7cfbd"/>
+          <path d="M -100 596 H 1700" fill="none" stroke="#f5f0e4" stroke-width="2" opacity="0.65"/>
+          <rect x="-100" y="609" width="1800" height="112" fill="#5e6d74"/>
+          <rect x="-100" y="609" width="1800" height="3" fill="#8d9799" opacity="0.8"/>
+        </g>
+        <g class="layer" data-speed="0.82" data-period="1600">
+          <use href="#cityLaneSet"/>
+          <use href="#cityLaneSet" x="1600"/>
+        </g>
+        <g id="cityCars" aria-hidden="true"></g>
+      </g>
+
+      <!-- ============ environment: Shenzhen Middle School, Nigang campus ============ -->
+      <g id="envSchool" class="env-group" data-env="school">
+        <rect x="-100" y="592" width="1800" height="200" fill="#b9d499"/>
+        <g class="layer" data-speed="0.18" data-period="1600">
+          <use href="#schoolCampusSet"/>
+          <use href="#schoolCampusSet" x="1600"/>
+        </g>
+        <g class="layer" data-speed="0.25" data-period="1600">
+          <use href="#schoolPropsSet"/>
+          <use href="#schoolPropsSet" x="1600"/>
+        </g>
+        <g class="layer" data-speed="0.33" data-period="1600">
+          <use href="#schoolSignSet"/>
+          <use href="#schoolSignSet" x="1600"/>
+        </g>
+      </g>
 
       <!-- ============ greenway (one 4000px terrain lap, repeated) ============ -->
       <g id="terrainLayer" class="layer" data-speed="1" data-period="4000" aria-hidden="true">
@@ -1746,6 +2342,12 @@
       <!-- petals -->
       <g id="petalLayer" aria-hidden="true"></g>
 
+      <!-- weather: rain streaks (patterns are shifted by JS) -->
+      <g id="rainLayer" class="rain-layer" aria-hidden="true">
+        <rect x="-120" y="-120" width="1840" height="1140" fill="url(#rainPatternFar)"/>
+        <rect x="-120" y="-80" width="1840" height="1100" fill="url(#rainPatternNear)" opacity="0.8"/>
+      </g>
+
       <!-- bell bubble -->
       <g id="bubbleAnchor" transform="translate(1004 324) rotate(3)" aria-hidden="true">
         <g id="bellBubble" class="bell-bubble">
@@ -1758,6 +2360,8 @@
     </svg>
   </div>
 
+  <div class="weather-wash cloudy-wash" aria-hidden="true"></div>
+  <div class="weather-wash rain-wash" aria-hidden="true"></div>
   <div class="vignette" aria-hidden="true"></div>
 
   <header class="topbar">
@@ -1781,16 +2385,37 @@
     </div>
 
     <div class="top-actions">
-      <div class="weather" role="img" aria-label="天气：晴，24度，微风">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
+      <div class="weather" id="weatherChip" data-weather="sunny" role="img" aria-label="天气：晴，24度，微风">
+        <svg class="weather-ic wi-sunny" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="4.2" fill="#f7b34a"/>
           <g fill="none" stroke="#f2a53e" stroke-width="2" stroke-linecap="round">
             <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/>
           </g>
         </svg>
-        <span>晴 24°C</span>
+        <svg class="weather-ic wi-cloudy" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="7.9" cy="8.7" r="3.6" fill="#f4bd56"/>
+          <g fill="#e8f0f3">
+            <circle cx="7.6" cy="12.9" r="4"/>
+            <circle cx="12.1" cy="10.6" r="5"/>
+            <circle cx="16.1" cy="13.2" r="3.6"/>
+            <rect x="3.8" y="12.9" width="16.2" height="5.4" rx="2.7"/>
+          </g>
+          <ellipse cx="12.2" cy="18.1" rx="7" ry="1.3" fill="#c6dce5" opacity=".8"/>
+        </svg>
+        <svg class="weather-ic wi-rain" viewBox="0 0 24 24" aria-hidden="true">
+          <g fill="#c9dde8">
+            <circle cx="7.8" cy="10.9" r="4"/>
+            <circle cx="12.2" cy="8.7" r="5"/>
+            <circle cx="16.2" cy="11.2" r="3.7"/>
+            <rect x="4" y="10.9" width="16" height="5.3" rx="2.65"/>
+          </g>
+          <g fill="none" stroke="#4d9dca" stroke-width="1.8" stroke-linecap="round">
+            <path d="M8.1 18.1l-1 2.9M12.3 18.1l-1 2.9M16.5 18.1l-1 2.9"/>
+          </g>
+        </svg>
+        <span id="weatherLabel">晴 24°C</span>
         <span class="weather-sep weather-extra" aria-hidden="true"></span>
-        <span class="weather-extra">微风</span>
+        <span class="weather-extra" id="weatherExtra">微风</span>
       </div>
       <button class="icon-btn" id="fsBtn" type="button" aria-label="进入全屏" title="全屏">
         <svg class="icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1838,6 +2463,14 @@
         <g id="trailMarker"><circle r="4.8" fill="#f29946" stroke="#fff8ec" stroke-width="2"/></g>
       </svg>
     </div>
+    <button class="trail-shuffle" id="shuffleBtn" type="button" aria-label="随机切换环境和天气" title="换个随机场景（R）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 7h3.2c4.8 0 6.4 10 11.2 10H21"/>
+        <path d="M3 17h3.2c1.8 0 3.1-1.2 4.2-2.8"/>
+        <path d="M13.8 7h3.6c1.8 0 3 1.6 3.6 3.2"/>
+        <path d="M18 4l3 3-3 3M18 14l3 3-3 3"/>
+      </svg>
+    </button>
   </aside>
 
   <aside class="stats" aria-label="骑行数据">
@@ -1883,6 +2516,8 @@
     <span><kbd>B</kbd> 叮铃</span>
     <span class="dot">·</span>
     <span><kbd>←</kbd><kbd>→</kbd> 调速</span>
+    <span class="dot">·</span>
+    <span><kbd>R</kbd> 换场景</span>
   </div>
 </div>
 
@@ -2027,8 +2662,35 @@
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  const ENV_IDS = ['park', 'city', 'school'];
+  const WEATHER_IDS = ['sunny', 'cloudy', 'rain'];
+  const ENV_INFO = {
+    park: { short: '公园绿道', full: '公园绿道', kicker: '绿道路况' },
+    city: { short: '城市街角', full: '城市街角', kicker: '城市路况' },
+    school: { short: '深圳中学', full: '深圳中学泥岗校区', kicker: '校园路况' }
+  };
+  const WEATHER_INFO = {
+    sunny: { label: '晴 24°C', extra: '微风', aria: '天气：晴，24度，微风' },
+    cloudy: { label: '多云 22°C', extra: '云层厚', aria: '天气：多云，22度，云层厚' },
+    rain: { label: '阵雨 19°C', extra: '带伞哦', aria: '天气：阵雨，19度，带伞哦' }
+  };
+  const THEME_COLORS = { sunny: '#87d2ed', cloudy: '#9bb5c2', rain: '#5f7788' };
+  const MODE_LABELS = { riding: '骑行中', braking: '减速中', paused: '小憩中' };
+  const sceneSeeds = (() => {
+    const params = new URLSearchParams(window.location.search);
+    return {
+      env: ENV_IDS.includes(params.get('env')) ? params.get('env') : null,
+      weather: WEATHER_IDS.includes(params.get('weather')) ? params.get('weather') : null
+    };
+  })();
+
   const state = {
     distance: 0,
+    environment: sceneSeeds.env || 'park',
+    weather: sceneSeeds.weather || 'sunny',
+    terrainLap: 0,
+    envShift: { park: 0, city: 0, school: 0 },
+    rainShift: 0,
     targetSpeed: 1,
     currentSpeed: reduceMotion ? 0 : 1,
     mode: reduceMotion ? 'paused' : 'riding',
@@ -2054,11 +2716,23 @@
   };
 
   const dom = {
+    page: $('#page'),
+    envGroups: $$('.env-group'),
     layers: $$('.layer').map((el) => ({
       el,
       speed: parseFloat(el.dataset.speed || '1'),
-      period: parseFloat(el.dataset.period || '1600')
+      period: parseFloat(el.dataset.period || '1600'),
+      envGroupId: el.closest('.env-group')?.dataset.env || null,
+      envStart: 0
     })),
+    weatherChip: $('#weatherChip'),
+    weatherLabel: $('#weatherLabel'),
+    weatherExtra: $('#weatherExtra'),
+    shuffleBtn: $('#shuffleBtn'),
+    rainPatternFar: $('#rainPatternFar'),
+    rainPatternNear: $('#rainPatternNear'),
+    cityCarsHost: $('#cityCars'),
+    cityCars: [],
     brand: $('.brand'),
     rider: $('#rider'),
     rearSpokes: $('#rearSpokes'),
@@ -2102,6 +2776,7 @@
     terrainPeriod: $('#terrainPeriod'),
     terrainPeriodCopy: $('#terrainPeriodCopy'),
     trailHud: $('#trailHud'),
+    trailKicker: $('.trail-kicker'),
     trailLabel: $('#trailLabel'),
     trailGrade: $('#trailGrade'),
     trailMarker: $('#trailMarker'),
@@ -2118,6 +2793,106 @@
     statusText: $('#statusText'),
     duckBobs: $$('.duck-bob')
   };
+
+  /* ------------------------------------------------------------
+     environments & weather
+  ------------------------------------------------------------ */
+  const cityCarSpecs = [
+    { kind: 'carTaxi', color: '#3ba7bb', x: 120, speed: 158, scale: 0.86 },
+    { kind: 'carSedan', color: '#de6858', x: 400, speed: 126, scale: 0.84 },
+    { kind: 'carBus', color: '#4b9b8a', x: 720, speed: 108, scale: 0.76 },
+    { kind: 'carSedan', color: '#f0c14f', x: 1030, speed: 184, scale: 0.82 },
+    { kind: 'carVan', color: '#f3eee2', x: 1350, speed: 136, scale: 0.8 },
+    { kind: 'carTaxi', color: '#5a8fb9', x: 1640, speed: 150, scale: 0.84 }
+  ];
+
+  function buildCityCars() {
+    if (!dom.cityCarsHost) return;
+    for (const spec of cityCarSpecs) {
+      const el = svgEl('use', { href: '#' + spec.kind });
+      el.style.color = spec.color;
+      dom.cityCarsHost.appendChild(el);
+      const car = { el, x: spec.x, speed: spec.speed, scale: spec.scale };
+      dom.cityCars.push(car);
+      el.setAttribute('transform', `translate(${car.x.toFixed(1)} 635) scale(${car.scale})`);
+    }
+  }
+
+  function updateCityCars(dt) {
+    if (state.environment !== 'city') return;
+    if (reduceMotion && state.mode === 'paused') return;
+    const pace = state.mode === 'paused' ? 0.55 : 0.8 + state.currentSpeed * 0.32;
+    for (const car of dom.cityCars) {
+      car.x -= car.speed * pace * dt;
+      if (car.x < -190) car.x = 1710 + Math.random() * 100;
+      car.el.setAttribute('transform', `translate(${car.x.toFixed(1)} 635) scale(${car.scale})`);
+    }
+  }
+
+  function updateRainPatterns() {
+    if (!dom.rainPatternFar || !dom.rainPatternNear) return;
+    const shift = state.rainShift;
+    dom.rainPatternFar.setAttribute(
+      'patternTransform',
+      `translate(${(-shift * 0.22).toFixed(1)} ${shift.toFixed(1)})`
+    );
+    dom.rainPatternNear.setAttribute(
+      'patternTransform',
+      `translate(${(-shift * 0.28).toFixed(1)} ${(shift * 0.9).toFixed(1)})`
+    );
+  }
+
+  const randomFrom = (list) => list[Math.floor(Math.random() * list.length)];
+  const randomOther = (list, current) => {
+    const choices = list.filter((value) => value !== current);
+    return choices[Math.floor(Math.random() * choices.length)] || current;
+  };
+
+  function applyEnvironment(env) {
+    state.environment = env;
+    dom.page.dataset.env = env;
+    for (const group of dom.envGroups) {
+      group.classList.toggle('is-active', group.dataset.env === env);
+    }
+    for (const layer of dom.layers) {
+      if (layer.envGroupId === env) layer.envStart = state.distance;
+    }
+    if (dom.trailKicker) dom.trailKicker.textContent = ENV_INFO[env].kicker;
+    if (dom.trailHud) dom.trailHud.setAttribute('aria-label', ENV_INFO[env].full + '路况');
+    applyDriveUI();
+  }
+
+  function applyWeather(weather) {
+    state.weather = weather;
+    const info = WEATHER_INFO[weather];
+    dom.page.dataset.weather = weather;
+    dom.weatherChip.dataset.weather = weather;
+    dom.weatherChip.setAttribute('aria-label', info.aria);
+    dom.weatherLabel.textContent = info.label;
+    dom.weatherExtra.textContent = info.extra;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute('content', THEME_COLORS[weather] || '#87d2ed');
+  }
+
+  function initScene() {
+    state.terrainLap = Math.floor((RIDER_SCENE_X + state.distance) / TERRAIN_PERIOD);
+    applyEnvironment(sceneSeeds.env || randomFrom(ENV_IDS));
+    applyWeather(sceneSeeds.weather || randomFrom(WEATHER_IDS));
+    updateRainPatterns();
+  }
+
+  function randomizeScene(manual = false) {
+    const nextEnv = randomOther(ENV_IDS, state.environment);
+    const nextWeather = manual ? randomOther(WEATHER_IDS, state.weather) : randomFrom(WEATHER_IDS);
+    applyEnvironment(nextEnv);
+    applyWeather(nextWeather);
+    updateRainPatterns();
+    if (dom.shuffleBtn) {
+      dom.shuffleBtn.classList.remove('is-spinning');
+      void dom.shuffleBtn.offsetWidth;
+      dom.shuffleBtn.classList.add('is-spinning');
+    }
+  }
 
   /* ------------------------------------------------------------
      tiny deterministic RNG so the first frame looks composed
@@ -2391,6 +3166,29 @@
         addPawPrint(host, x, terrainTopY(x) + off, (i % 2 ? 10 : -8), 0.82);
       });
     });
+
+    // puddles only show through in the rain
+    const rngP = mulberry32(0x5A17);
+    const puddleGroup = svgEl('g');
+    const puddleXs = [312, 744, 1088, 1512, 2236, 2708, 3260, 3724];
+    for (const x of puddleXs) {
+      const y = terrainTopY(x) + 118 + rngP() * 58;
+      const g = svgEl('g', { class: 'road-puddle' });
+      g.appendChild(svgEl('ellipse', {
+        cx: x, cy: y.toFixed(1), rx: (28 + rngP() * 22).toFixed(1), ry: (4.2 + rngP() * 2.4).toFixed(1),
+        fill: '#cfe7ef', opacity: 0.6
+      }));
+      g.appendChild(svgEl('ellipse', {
+        cx: (x - 7).toFixed(1), cy: (y - 1.6).toFixed(1), rx: (11 + rngP() * 8).toFixed(1), ry: 1.5,
+        fill: '#ffffff', opacity: 0.4
+      }));
+      g.appendChild(svgEl('path', {
+        d: `M ${x - 19} ${(y + 1.6).toFixed(1)} q 10 5 24 0`,
+        fill: 'none', stroke: '#eef7fa', 'stroke-width': 2, 'stroke-linecap': 'round', opacity: 0.55
+      }));
+      puddleGroup.appendChild(g);
+    }
+    host.appendChild(puddleGroup);
 
     // repeat the whole lap 4000px further along (a real cloned group works in every browser)
     if (dom.terrainPeriodCopy) {
@@ -2694,7 +3492,13 @@
   function updateWorld() {
     // scrolling parallax layers
     for (const layer of dom.layers) {
-      const offset = -((state.distance * layer.speed) % layer.period);
+      let travel = state.distance;
+      let extra = 0;
+      if (layer.envGroupId) {
+        travel = state.distance - layer.envStart;
+        extra = state.envShift[layer.envGroupId] || 0;
+      }
+      const offset = -((travel * layer.speed + extra) % layer.period);
       layer.el.setAttribute('transform', `translate(${offset.toFixed(2)} 0)`);
     }
 
@@ -2792,7 +3596,9 @@
       paused ? '继续骑行（空格）' : braking ? '取消刹车，继续骑行（空格）' : '刹车并暂停（空格）'
     );
     dom.pauseLabel.textContent = paused ? '继续' : braking ? '刹车中' : '暂停';
-    dom.statusText.textContent = paused ? '公园绿道 · 小憩中' : braking ? '公园绿道 · 减速中' : '公园绿道 · 骑行中';
+    const env = ENV_INFO[state.environment] || ENV_INFO.park;
+    dom.statusText.textContent = `${env.short} · ${MODE_LABELS[mode] || '骑行中'}`;
+    dom.statusText.title = env.full;
   }
 
   function setMode(nextMode) {
@@ -2904,6 +3710,15 @@
       state.bubbleBase = { x: 1004, y: 324, rotate: 3, scale: 1 };
     }
 
+    // Let the school gate / city skyline start beside the kitten instead of directly behind it.
+    if (aspect < 0.68) {
+      state.envShift = { park: 0, city: 0, school: 0 };
+    } else if (aspect < 0.9) {
+      state.envShift = { park: 0, city: 40, school: 220 };
+    } else {
+      state.envShift = { park: 0, city: 70, school: 280 };
+    }
+
     // the road-condition card sits just under the brand, clear of the kitten
     const topbar = $('.topbar');
     if (dom.trailHud && topbar && dom.brand) {
@@ -2943,6 +3758,13 @@
       }
     }
 
+    // A new terrain lap means a new random neighbourhood and a fresh weather roll.
+    const lapNow = Math.floor((RIDER_SCENE_X + state.distance) / TERRAIN_PERIOD);
+    if (lapNow !== state.terrainLap) {
+      state.terrainLap = lapNow;
+      randomizeScene(false);
+    }
+
     if (state.mode === 'braking' && state.currentSpeed <= 0.012) {
       state.currentSpeed = 0;
       setMode('paused');
@@ -2967,6 +3789,14 @@
       state.tailPhase += dt * (1.2 + wind * 1.3);
       advancePetals(dt * (resting ? 0.45 : 1));
     }
+
+    // rain and city traffic keep moving (more gently while resting, frozen for reduced motion)
+    if (state.weather === 'rain' && !(reduceMotion && state.mode === 'paused')) {
+      const resting = state.mode === 'paused';
+      state.rainShift += dt * (resting ? 280 : 520 + state.currentSpeed * 150);
+      updateRainPatterns();
+    }
+    updateCityCars(dt);
   }
 
   function render() {
@@ -2995,13 +3825,14 @@
   dom.bellBtn.addEventListener('click', ringBell);
   dom.bellHit.addEventListener('click', ringBell);
   dom.fsBtn.addEventListener('click', toggleFullscreen);
+  if (dom.shuffleBtn) dom.shuffleBtn.addEventListener('click', () => randomizeScene(true));
   document.addEventListener('fullscreenchange', updateFullscreenUI);
   window.addEventListener('resize', updateViewportTweaks, { passive: true });
   window.addEventListener('load', updateViewportTweaks);
 
   window.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.repeat && (e.code === 'Space' || e.key === 'b' || e.key === 'B')) return;
+    if (e.repeat && (e.code === 'Space' || e.key === 'b' || e.key === 'B' || e.key === 'r' || e.key === 'R')) return;
     const tag = (document.activeElement && document.activeElement.tagName) || '';
     if (e.code === 'Space') {
       e.preventDefault();
@@ -3016,6 +3847,8 @@
       if (tag === 'INPUT') return;
       e.preventDefault();
       setSpeed(state.targetSpeed - 0.05);
+    } else if (e.key === 'r' || e.key === 'R') {
+      randomizeScene(true);
     }
   });
 
@@ -3030,6 +3863,8 @@
   buildPetals();
   buildTerrain();
   buildTrailProfile();
+  buildCityCars();
+  initScene();
   setSpeed(1);
   applyDriveUI();
   updateViewportTweaks();
