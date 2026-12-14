@@ -1,0 +1,3049 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#87d2ed">
+<meta name="description" content="一只系着青色围巾的橘色小猫，在洒满阳光的公园绿道上骑自行车。绿道有上坡、坡顶、下坡和减速带，小猫会根据路况和骑行状态变换表情，刹车会慢慢减速。可调速、按铃、全屏。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23f5a04a'/%3E%3Cellipse cx='32' cy='40' rx='15' ry='12' fill='%23fff8ea'/%3E%3Cellipse cx='15' cy='26' rx='6' ry='8' fill='%23fff8ea'/%3E%3Cellipse cx='26' cy='16' rx='6' ry='8' fill='%23fff8ea'/%3E%3Cellipse cx='38' cy='16' rx='6' ry='8' fill='%23fff8ea'/%3E%3Cellipse cx='49' cy='26' rx='6' ry='8' fill='%23fff8ea'/%3E%3C/svg%3E">
+<title>橘猫的绿道日记 · 公园骑行</title>
+<style>
+  :root {
+    --ink: #24483b;
+    --ink-soft: #5f7d71;
+    --ink-faint: #7c958a;
+    --cream: #fff8ec;
+    --glass: rgba(255, 249, 238, 0.74);
+    --glass-strong: rgba(255, 251, 244, 0.88);
+    --white-line: rgba(255, 255, 255, 0.84);
+    --orange: #f29845;
+    --orange-2: #e77f2d;
+    --teal: #2a8f90;
+    --shadow-soft: 0 18px 44px rgba(26, 60, 47, 0.16);
+    --shadow-tiny: 0 8px 18px rgba(26, 60, 47, 0.12);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; margin: 0; }
+
+  body {
+    overflow: hidden;
+    background: #94d3ec;
+    color: var(--ink);
+    font-family: "Avenir Next", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button, input { font: inherit; }
+  button { -webkit-tap-highlight-color: transparent; }
+
+  .page {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .scene-wrap { position: absolute; inset: 0; }
+  #scene { width: 100%; height: 100%; display: block; user-select: none; }
+
+  .vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 96% at 50% 44%, rgba(20, 55, 42, 0) 58%, rgba(19, 52, 40, 0.17) 100%),
+      linear-gradient(180deg, rgba(255, 249, 232, 0.05) 0%, rgba(255, 249, 232, 0) 30%, rgba(20, 55, 42, 0.05) 100%);
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    position: absolute;
+    top: clamp(14px, 2.4vw, 28px);
+    left: clamp(14px, 2.8vw, 40px);
+    right: clamp(14px, 2.8vw, 40px);
+    z-index: 10;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    pointer-events: none;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 9px 20px 9px 10px;
+    border: 1px solid var(--white-line);
+    border-radius: 22px;
+    background: var(--glass);
+    box-shadow: 0 12px 34px rgba(26, 60, 47, 0.13);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    backdrop-filter: blur(16px) saturate(1.2);
+    pointer-events: auto;
+    animation: fadeUp 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s backwards;
+  }
+
+  .brand-badge {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 17px;
+    background: linear-gradient(145deg, #ffb65d 0%, #f08632 100%);
+    box-shadow: 0 8px 18px rgba(232, 126, 45, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+    transform: rotate(-4deg);
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .brand:hover .brand-badge { transform: rotate(3deg) scale(1.04); }
+  .brand-badge svg { width: 31px; height: 31px; display: block; }
+
+  .brand-copy { min-width: 0; }
+
+  .brand-title {
+    margin: 0;
+    font-family: "KaiTi", "STKaiti", "Kaiti SC", "Noto Serif SC", "Songti SC", serif;
+    font-size: clamp(22px, 1.85vw, 28px);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: 0.03em;
+    color: #21493b;
+    white-space: nowrap;
+  }
+
+  .brand-sub {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 4px 0 0;
+    color: #628075;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    white-space: nowrap;
+  }
+
+  .status-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4ca777;
+    animation: statusPulse 2.3s ease-out infinite;
+    transition: background 0.25s ease;
+  }
+
+  .is-paused .status-dot { background: #9aaf9f; animation: none; box-shadow: none; }
+  .is-braking .status-dot { background: #f0a13f; animation-duration: 0.8s; }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+  }
+
+  .weather, .icon-btn { pointer-events: auto; }
+
+  .weather {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 50px;
+    padding: 0 18px;
+    border: 1px solid var(--white-line);
+    border-radius: 999px;
+    background: var(--glass);
+    box-shadow: var(--shadow-tiny);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    backdrop-filter: blur(16px) saturate(1.2);
+    color: #416458;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    animation: fadeUp 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) 0.18s backwards;
+  }
+
+  .weather svg { width: 21px; height: 21px; flex: none; display: block; }
+  .weather-sep { width: 1px; height: 16px; background: rgba(52, 92, 77, 0.16); }
+  .weather-extra { color: #6a887b; font-weight: 600; letter-spacing: 0.06em; }
+
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    padding: 0;
+    border: 1px solid var(--white-line);
+    border-radius: 50%;
+    background: var(--glass);
+    color: #335d4e;
+    box-shadow: var(--shadow-tiny);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    backdrop-filter: blur(16px) saturate(1.2);
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease;
+    animation: fadeUp 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) 0.24s backwards;
+  }
+
+  .icon-btn:hover { background: var(--glass-strong); transform: translateY(-2px); box-shadow: 0 12px 24px rgba(26, 60, 47, 0.16); }
+  .icon-btn:active { transform: translateY(0) scale(0.94); }
+  .icon-btn svg { width: 21px; height: 21px; display: block; }
+  #fsBtn .icon-exit { display: none; }
+  #fsBtn.is-fullscreen .icon-enter { display: none; }
+  #fsBtn.is-fullscreen .icon-exit { display: block; }
+
+  /* ---------- terrain / road-condition card (under the brand) ---------- */
+  .trail-hud {
+    position: absolute;
+    left: clamp(14px, 2.8vw, 40px);
+    top: calc(clamp(14px, 2.4vw, 28px) + 82px);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(334px, calc(100vw - 28px));
+    padding: 9px 14px 9px 9px;
+    border: 1px solid var(--white-line);
+    border-radius: 20px;
+    background: var(--glass);
+    box-shadow: var(--shadow-tiny);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    backdrop-filter: blur(16px) saturate(1.2);
+    pointer-events: none;
+    animation: fadeUp 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) 0.18s backwards;
+    transition: width 0.25s ease, padding 0.25s ease;
+  }
+
+  .trail-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
+    background: rgba(76, 167, 119, 0.15);
+    color: #2e7c57;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+
+  .trail-icon svg { display: none; width: 22px; height: 22px; }
+  .trail-hud[data-kind="flat"] .ic-flat { display: block; }
+  .trail-hud[data-kind="uphill"] .ic-uphill { display: block; }
+  .trail-hud[data-kind="uphill"] .trail-icon { background: rgba(243, 157, 73, 0.18); color: #b96221; }
+  .trail-hud[data-kind="downhill"] .ic-downhill { display: block; }
+  .trail-hud[data-kind="downhill"] .trail-icon { background: rgba(89, 174, 213, 0.18); color: #247391; }
+  .trail-hud[data-kind="crest"] .ic-crest { display: block; }
+  .trail-hud[data-kind="crest"] .trail-icon { background: rgba(255, 208, 102, 0.24); color: #a8761c; }
+  .trail-hud[data-kind="bump"] .ic-bump { display: block; }
+  .trail-hud[data-kind="bump"] .trail-icon {
+    background: rgba(242, 152, 71, 0.2);
+    color: #b25e22;
+    animation: trailBump 0.62s ease-in-out infinite;
+  }
+
+  .trail-copy { display: flex; flex-direction: column; gap: 1px; min-width: 90px; }
+  .trail-kicker { color: #7b9489; font-size: 10px; font-weight: 800; letter-spacing: 0.16em; line-height: 1.2; }
+  .trail-state {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    color: #254b3d;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .trail-grade { color: #7a9488; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
+  .trail-grade:empty { display: none; }
+  .trail-profile { flex: 1 1 auto; min-width: 0; height: 42px; align-self: center; opacity: 0.96; }
+  .trail-profile svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+  /* ---------- bottom-left stats ---------- */
+  .stats {
+    position: absolute;
+    left: clamp(16px, 2.8vw, 40px);
+    bottom: clamp(20px, 2.8vw, 34px);
+    z-index: 9;
+    display: flex;
+    align-items: center;
+    padding: 13px 6px;
+    border: 1px solid var(--white-line);
+    border-radius: 22px;
+    background: var(--glass);
+    box-shadow: var(--shadow-soft);
+    -webkit-backdrop-filter: blur(16px) saturate(1.25);
+    backdrop-filter: blur(16px) saturate(1.25);
+    pointer-events: none;
+    animation: fadeUp 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) 0.32s backwards;
+  }
+
+  .stat { padding: 0 20px; min-width: 112px; }
+  .stat + .stat { border-left: 1px solid rgba(52, 92, 77, 0.13); }
+  .stat-label { color: #789287; font-size: 11px; font-weight: 800; letter-spacing: 0.16em; }
+  .stat-value { display: flex; align-items: baseline; gap: 5px; margin-top: 2px; white-space: nowrap; }
+  .stat-number {
+    font-family: "Bahnschrift", "DIN Alternate", "Avenir Next", "Segoe UI", sans-serif;
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: 0.01em;
+    color: #244b3d;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-unit { color: #7d978c; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
+
+  /* ---------- bottom center dock ---------- */
+  .dock {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(18px, 2.7vw, 32px);
+    z-index: 11;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100vw - 24px);
+    padding: 9px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 999px;
+    background: var(--glass-strong);
+    box-shadow: 0 20px 48px rgba(25, 59, 47, 0.2);
+    -webkit-backdrop-filter: blur(20px) saturate(1.3);
+    backdrop-filter: blur(20px) saturate(1.3);
+    transform: translateX(-50%);
+    animation: dockIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.38s backwards;
+  }
+
+  .speed-control { display: flex; align-items: center; gap: 10px; padding: 0 8px 0 14px; }
+  .speed-label { color: #6b887c; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
+
+  input[type="range"] {
+    --fill: 38.46%;
+    -webkit-appearance: none;
+    appearance: none;
+    width: clamp(118px, 13.5vw, 186px);
+    height: 26px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-runnable-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f5a452 0%, #ee8a38 var(--fill), rgba(50, 91, 76, 0.16) var(--fill), rgba(50, 91, 76, 0.16) 100%);
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 24px;
+    height: 24px;
+    margin-top: -8.5px;
+    border: 4px solid #f29b48;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fffaf0 0 35%, #ffe9c4 36% 100%);
+    box-shadow: 0 4px 12px rgba(199, 113, 39, 0.35);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.1); }
+  input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.03); }
+  input[type="range"]:focus-visible { outline: none; }
+  input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(242, 155, 72, 0.28), 0 4px 12px rgba(199, 113, 39, 0.35); }
+
+  input[type="range"]::-moz-range-track { height: 7px; border-radius: 999px; background: rgba(50, 91, 76, 0.16); }
+  input[type="range"]::-moz-range-progress { height: 7px; border-radius: 999px; background: linear-gradient(90deg, #f5a452, #ee8a38); }
+  input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: 4px solid #f29b48;
+    border-radius: 50%;
+    background: #fff9ee;
+    box-shadow: 0 4px 12px rgba(199, 113, 39, 0.35);
+  }
+
+  .dock-divider { flex: none; width: 1px; height: 26px; background: rgba(50, 91, 76, 0.14); }
+
+  .dock-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #315d4e;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease, color 0.18s ease;
+  }
+
+  .dock-btn svg { width: 19px; height: 19px; flex: none; display: block; }
+  .dock-btn:hover { background: rgba(47, 100, 81, 0.08); transform: translateY(-1px); }
+  .dock-btn:active { transform: translateY(0) scale(0.96); }
+
+  .dock-btn.pause { min-width: 100px; }
+  .dock-btn.pause .icon-play { display: none; }
+  .dock-btn.pause.is-paused,
+  .dock-btn.pause.is-braking { background: rgba(242, 152, 69, 0.16); color: #a45c25; }
+  .dock-btn.pause.is-paused:hover,
+  .dock-btn.pause.is-braking:hover { background: rgba(242, 152, 69, 0.24); }
+  .dock-btn.pause.is-paused .icon-play { display: block; }
+  .dock-btn.pause.is-paused .icon-pause { display: none; }
+
+  .dock-btn.bell {
+    padding: 0 19px;
+    color: #fffaf0;
+    background: linear-gradient(140deg, #f8ac57 0%, #ee8736 100%);
+    box-shadow: 0 8px 18px rgba(224, 119, 40, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  .dock-btn.bell:hover {
+    background: linear-gradient(140deg, #fab463 0%, #f19142 100%);
+    box-shadow: 0 10px 22px rgba(224, 119, 40, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  .dock-btn.bell:active { box-shadow: 0 4px 10px rgba(224, 119, 40, 0.28); }
+
+  .icon-btn:focus-visible, .dock-btn:focus-visible {
+    outline: 3px solid rgba(242, 152, 69, 0.58);
+    outline-offset: 3px;
+  }
+
+  /* ---------- shortcut hint ---------- */
+  .hint {
+    position: absolute;
+    right: clamp(16px, 2.8vw, 40px);
+    bottom: clamp(24px, 2.8vw, 36px);
+    z-index: 9;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.62);
+    border-radius: 999px;
+    background: rgba(255, 250, 240, 0.5);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: rgba(38, 74, 60, 0.78);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    animation: fadeIn 0.7s ease 0.6s backwards;
+  }
+
+  .hint kbd {
+    display: inline-block;
+    padding: 3px 7px 4px;
+    border: 1px solid rgba(43, 80, 65, 0.16);
+    border-bottom-width: 2px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.78);
+    color: #3c6556;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .hint .dot { opacity: 0.45; }
+
+  /* ---------- svg interaction bits ---------- */
+  #bellHit { cursor: pointer; pointer-events: all; }
+
+  .bell-bubble { opacity: 0; transform-box: fill-box; transform-origin: 32% 84%; }
+  .bell-bubble.show { animation: bubblePop 1.6s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+
+  .ring-fx .ring-wave { opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .ring-fx.show .ring-wave { animation: ringPulse 0.9s ease-out both; }
+  .ring-fx.show .ring-wave:nth-child(2) { animation-delay: 0.1s; }
+
+  /* ---------- kitten expressions ---------- */
+  #headGroup #eyes { transition: opacity 0.12s ease; }
+  #headGroup .eyes-rest,
+  #headGroup .brow,
+  #headGroup .mouth { opacity: 0; transition: opacity 0.12s ease; pointer-events: none; }
+  #headGroup[data-expr="rest"] #eyes { opacity: 0; }
+  #headGroup[data-expr="rest"] .eyes-rest { opacity: 1; }
+  #headGroup[data-expr="uphill"] .brow-effort,
+  #headGroup[data-expr="speedy"] .brow-effort { opacity: 1; }
+  #headGroup[data-expr="brake"] .brow-worried { opacity: 1; }
+  #headGroup[data-expr="downhill"] .brow-raised,
+  #headGroup[data-expr="bump"] .brow-raised { opacity: 1; }
+  #headGroup[data-expr="happy"] .m-happy,
+  #headGroup[data-expr="speedy"] .m-grin,
+  #headGroup[data-expr="downhill"] .m-grin,
+  #headGroup[data-expr="uphill"] .m-effort,
+  #headGroup[data-expr="brake"] .m-brake,
+  #headGroup[data-expr="bump"] .m-brake,
+  #headGroup[data-expr="rest"] .m-rest { opacity: 1; }
+
+  #headGroup .eye-star { opacity: 0; transition: opacity 0.15s ease; pointer-events: none; }
+  #headGroup[data-expr="speedy"] .eye-star,
+  #headGroup[data-expr="downhill"] .eye-star { opacity: 1; }
+
+  .mood-fx { opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
+  #headGroup[data-expr="uphill"] .fx-sweat,
+  #headGroup[data-expr="speedy"] .fx-joy,
+  #headGroup[data-expr="downhill"] .fx-joy,
+  #headGroup[data-expr="brake"] .fx-alert,
+  #headGroup[data-expr="bump"] .fx-alert,
+  #headGroup[data-expr="rest"] .fx-rest { opacity: 1; }
+
+  .fx-sweat .sweat-1 { animation: sweatDrop 1.15s ease-in-out infinite; }
+  .fx-sweat .sweat-2 { animation: sweatDrop 1.15s ease-in-out 0.35s infinite; }
+  .fx-joy .star { transform-box: fill-box; transform-origin: center; animation: starTwinkle 1.05s ease-in-out infinite; }
+  .fx-joy .star-2 { animation-delay: 0.25s; }
+  .fx-joy .star-3 { animation-delay: 0.5s; }
+  .fx-alert .alert-badge { transform-box: fill-box; transform-origin: center; animation: alertPop 0.62s ease-in-out infinite; }
+  .fx-rest .z { animation: restFloat 2.6s ease-in-out infinite; }
+  .fx-rest .z2 { animation-delay: 0.45s; }
+  .fx-rest .z3 { animation-delay: 0.9s; }
+
+  /* ---------- keyframes ---------- */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes dockIn {
+    from { opacity: 0; transform: translate(-50%, 18px) scale(0.96); }
+    to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  }
+  @keyframes statusPulse {
+    0% { box-shadow: 0 0 0 0 rgba(74, 166, 117, 0.45); }
+    70% { box-shadow: 0 0 0 7px rgba(74, 166, 117, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(74, 166, 117, 0); }
+  }
+  @keyframes bubblePop {
+    0% { opacity: 0; transform: translateY(12px) scale(0.55); }
+    12% { opacity: 1; transform: translateY(0) scale(1.04); }
+    20% { transform: translateY(0) scale(1); }
+    72% { opacity: 1; transform: translateY(-2px) scale(1); }
+    100% { opacity: 0; transform: translateY(-16px) scale(0.92); }
+  }
+  @keyframes ringPulse {
+    0% { opacity: 0.85; transform: scale(0.55); }
+    100% { opacity: 0; transform: scale(1.85); }
+  }
+  @keyframes trailBump {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    35% { transform: translateY(-3px) rotate(-5deg); }
+    65% { transform: translateY(1px) rotate(3deg); }
+  }
+  @keyframes sweatDrop {
+    0%, 100% { opacity: 0.25; transform: translateY(-2px); }
+    45% { opacity: 1; transform: translateY(5px); }
+  }
+  @keyframes starTwinkle {
+    0%, 100% { opacity: 0.35; transform: scale(0.7) rotate(0deg); }
+    50% { opacity: 1; transform: scale(1.15) rotate(22deg); }
+  }
+  @keyframes alertPop {
+    0%, 100% { transform: scale(0.9) rotate(-5deg); }
+    50% { transform: scale(1.08) rotate(4deg); }
+  }
+  @keyframes restFloat {
+    0% { opacity: 0; transform: translate(0, 5px); }
+    35% { opacity: 0.85; }
+    100% { opacity: 0; transform: translate(7px, -14px); }
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 1340px) {
+    .hint { display: none; }
+  }
+  @media (max-width: 1150px) {
+    .stats { display: none; }
+  }
+  @media (max-width: 720px) {
+    .topbar { top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; gap: 8px; }
+    .brand { gap: 10px; padding: 7px 14px 7px 7px; border-radius: 18px; }
+    .brand-badge { width: 42px; height: 42px; border-radius: 14px; }
+    .brand-badge svg { width: 26px; height: 26px; }
+    .brand-title { font-size: 21px; letter-spacing: 0.02em; }
+    .brand-sub { margin-top: 3px; font-size: 11px; letter-spacing: 0.04em; }
+    .top-actions { gap: 8px; }
+    .weather { height: 42px; padding: 0 13px; gap: 6px; font-size: 12px; }
+    .weather svg { width: 18px; height: 18px; }
+    .weather-extra { display: none; }
+    .icon-btn { width: 42px; height: 42px; }
+    .dock {
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      gap: 6px;
+      padding: 8px 10px;
+    }
+    .speed-control { gap: 6px; padding: 0 4px; }
+    .speed-label { display: none; }
+    input[type="range"] { width: min(36vw, 152px); height: 24px; }
+    .dock-btn { height: 42px; padding: 0 12px; font-size: 12px; gap: 6px; }
+    .dock-btn.pause { min-width: 42px; }
+    .dock-btn.pause .btn-label { display: none; }
+    .dock-btn.bell { padding: 0 14px; }
+    .dock-divider { height: 24px; }
+  }
+  @media (max-width: 560px), (max-height: 560px) {
+    .trail-hud {
+      width: auto;
+      gap: 8px;
+      padding: 6px 13px 6px 7px;
+      border-radius: 999px;
+    }
+    .trail-icon { width: 31px; height: 31px; border-radius: 11px; }
+    .trail-icon svg { width: 18px; height: 18px; }
+    .trail-copy { min-width: 0; }
+    .trail-kicker, .trail-profile { display: none; }
+    .trail-state { font-size: 14px; gap: 5px; }
+    .trail-grade { font-size: 10px; }
+  }
+  @media (max-width: 560px) {
+    #fsBtn { display: none; }
+  }
+  @media (max-width: 360px) {
+    .brand-title { font-size: 19px; }
+    .brand-sub { font-size: 10px; }
+    .brand { gap: 8px; padding-right: 11px; }
+    .weather { padding: 0 10px; }
+    .dock-btn.bell .btn-label { display: none; }
+    input[type="range"] { width: 34vw; }
+  }
+  @media (max-height: 560px) and (min-width: 721px) {
+    .topbar { top: 10px; }
+    .brand { padding: 7px 16px 7px 8px; }
+    .brand-badge { width: 42px; height: 42px; border-radius: 14px; }
+    .brand-title { font-size: 22px; }
+    .weather, .icon-btn { height: 42px; }
+    .icon-btn { width: 42px; height: 42px; }
+    .stats { display: none; }
+    .dock { bottom: 8px; padding: 6px 10px; }
+    .dock-btn { height: 38px; }
+    .dock-divider { height: 22px; }
+    .hint { display: none; }
+  }
+  @media (hover: none) {
+    .hint { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .brand, .weather, .icon-btn, .stats, .dock, .hint, .trail-hud { animation: none; }
+    .status-dot, .trail-icon, .mood-fx * { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <div class="scene-wrap">
+    <svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="sceneTitle sceneDesc">
+      <title id="sceneTitle">橘色小猫在公园绿道上骑自行车</title>
+      <desc id="sceneDesc">一只系着青色围巾的橘色虎斑小猫，骑着青色自行车穿过阳光下的公园绿道，车篮里装着雏菊和面包。绿道起伏，有上坡、坡顶、下坡和黄色减速带，湖边有鸭子游过。</desc>
+
+      <defs>
+        <!-- ============ gradients ============ -->
+        <linearGradient id="skyGrad" gradientUnits="userSpaceOnUse" x1="0" y1="-80" x2="0" y2="620">
+          <stop offset="0" stop-color="#55b0e3"/>
+          <stop offset="0.34" stop-color="#87d2ed"/>
+          <stop offset="0.62" stop-color="#c3ebf2"/>
+          <stop offset="0.82" stop-color="#eef2e2"/>
+          <stop offset="1" stop-color="#ffe7c0"/>
+        </linearGradient>
+        <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#fff6cc" stop-opacity="0.95"/>
+          <stop offset="0.42" stop-color="#ffe9a6" stop-opacity="0.42"/>
+          <stop offset="1" stop-color="#ffe9a6" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="sunCore" cx="38%" cy="32%" r="78%">
+          <stop offset="0" stop-color="#fffef4"/>
+          <stop offset="0.62" stop-color="#ffe27f"/>
+          <stop offset="1" stop-color="#ffca58"/>
+        </radialGradient>
+        <linearGradient id="hillFarGrad" gradientUnits="userSpaceOnUse" x1="0" y1="380" x2="0" y2="520">
+          <stop offset="0" stop-color="#9ed2ce"/>
+          <stop offset="1" stop-color="#bfe2d8"/>
+        </linearGradient>
+        <linearGradient id="hillNearGrad" gradientUnits="userSpaceOnUse" x1="0" y1="440" x2="0" y2="520">
+          <stop offset="0" stop-color="#84c2af"/>
+          <stop offset="1" stop-color="#a4d4bb"/>
+        </linearGradient>
+        <linearGradient id="lakeGrad" gradientUnits="userSpaceOnUse" x1="0" y1="496" x2="0" y2="610">
+          <stop offset="0" stop-color="#7dc8dd"/>
+          <stop offset="0.5" stop-color="#9cdae4"/>
+          <stop offset="1" stop-color="#bfe7df"/>
+        </linearGradient>
+        <linearGradient id="sunPathGrad" gradientUnits="userSpaceOnUse" x1="0" y1="496" x2="0" y2="608">
+          <stop offset="0" stop-color="#fff7da" stop-opacity="0.42"/>
+          <stop offset="1" stop-color="#fff7da" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="meadowGrad" gradientUnits="userSpaceOnUse" x1="0" y1="566" x2="0" y2="660">
+          <stop offset="0" stop-color="#b7da8b"/>
+          <stop offset="0.55" stop-color="#9dcd7d"/>
+          <stop offset="1" stop-color="#86bd70"/>
+        </linearGradient>
+        <linearGradient id="pathGrad" gradientUnits="userSpaceOnUse" x1="0" y1="630" x2="0" y2="870">
+          <stop offset="0" stop-color="#e8d3ad"/>
+          <stop offset="0.34" stop-color="#f3e6c9"/>
+          <stop offset="0.78" stop-color="#efdfbd"/>
+          <stop offset="1" stop-color="#e2caa2"/>
+        </linearGradient>
+        <linearGradient id="fgGrad" gradientUnits="userSpaceOnUse" x1="0" y1="850" x2="0" y2="930">
+          <stop offset="0" stop-color="#4c8957"/>
+          <stop offset="0.6" stop-color="#3b744e"/>
+          <stop offset="1" stop-color="#2b5e43"/>
+        </linearGradient>
+        <radialGradient id="furGrad" cx="36%" cy="26%" r="84%">
+          <stop offset="0" stop-color="#ffd88d"/>
+          <stop offset="0.42" stop-color="#fbb258"/>
+          <stop offset="0.8" stop-color="#f2963a"/>
+          <stop offset="1" stop-color="#e9842d"/>
+        </radialGradient>
+        <radialGradient id="eyeGrad" cx="38%" cy="32%" r="78%">
+          <stop offset="0" stop-color="#7a5030"/>
+          <stop offset="0.55" stop-color="#40291f"/>
+          <stop offset="1" stop-color="#231611"/>
+        </radialGradient>
+        <linearGradient id="frameGrad" gradientUnits="userSpaceOnUse" x1="-160" y1="-200" x2="160" y2="-100">
+          <stop offset="0" stop-color="#52d2c4"/>
+          <stop offset="0.55" stop-color="#2aa0a2"/>
+          <stop offset="1" stop-color="#1f8388"/>
+        </linearGradient>
+        <linearGradient id="saddleGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#b87851"/>
+          <stop offset="1" stop-color="#8c593a"/>
+        </linearGradient>
+        <linearGradient id="basketGrad" gradientUnits="userSpaceOnUse" x1="0" y1="-240" x2="0" y2="-146">
+          <stop offset="0" stop-color="#dba768"/>
+          <stop offset="1" stop-color="#b67b44"/>
+        </linearGradient>
+        <radialGradient id="lampGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#ffeeb7" stop-opacity="0.9"/>
+          <stop offset="0.5" stop-color="#ffe08c" stop-opacity="0.34"/>
+          <stop offset="1" stop-color="#ffe08c" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="bellGrad" cx="36%" cy="30%" r="78%">
+          <stop offset="0" stop-color="#fff4c9"/>
+          <stop offset="0.55" stop-color="#f2c45e"/>
+          <stop offset="1" stop-color="#c7963c"/>
+        </radialGradient>
+
+        <filter id="softShadow" x="-30%" y="-90%" width="160%" height="280%">
+          <feGaussianBlur stdDeviation="6"/>
+        </filter>
+
+        <clipPath id="bodyClip">
+          <ellipse cx="0" cy="0" rx="90" ry="57"/>
+        </clipPath>
+        <clipPath id="basketClip">
+          <path d="M 116 -232 L 206 -232 L 197 -160 Q 195 -148 183 -148 L 146 -148 Q 134 -148 131 -160 Z"/>
+        </clipPath>
+
+        <!-- ============ reusable landscape shapes ============ -->
+        <path id="hillFarShape" d="M 0 506 L 0 470 C 88 452 158 436 236 446 C 312 456 372 404 456 394 C 536 384 596 426 668 444 C 742 462 806 414 886 400 C 962 386 1028 422 1104 440 C 1182 458 1264 404 1354 408 C 1440 412 1528 446 1600 470 L 1600 520 L 0 520 Z"/>
+        <path id="hillNearShape" d="M 0 512 L 0 486 C 130 468 228 480 334 466 C 438 452 516 486 614 494 C 716 502 786 470 880 466 C 980 462 1060 496 1156 488 C 1252 480 1348 458 1432 468 C 1500 476 1552 482 1600 486 L 1600 520 L 0 520 Z"/>
+
+        <g id="cloud">
+          <path d="M 12 0 C -2 0 -4 -20 10 -25 C 8 -46 34 -56 50 -42 C 60 -68 102 -72 116 -44 C 140 -54 166 -34 158 -10 C 172 -8 176 0 162 0 Z" fill="#ffffff"/>
+          <path d="M 18 -9 C 48 -1 116 -1 156 -8 C 150 -3 142 0 132 0 L 26 0 C 20 0 18 -4 18 -9 Z" fill="#cfe8f1" opacity="0.65"/>
+        </g>
+
+        <g id="cloudSet">
+          <use href="#cloud" transform="translate(84 156) scale(1.14)"/>
+          <use href="#cloud" transform="translate(438 258) scale(0.68)" opacity="0.78"/>
+          <use href="#cloud" transform="translate(752 100) scale(0.92)" opacity="0.92"/>
+          <use href="#cloud" transform="translate(1090 246) scale(0.56)" opacity="0.7"/>
+          <use href="#cloud" transform="translate(1372 134) scale(1.04)" opacity="0.9"/>
+          <use href="#cloud" transform="translate(1186 206) scale(0.5)" opacity="0.82"/>
+        </g>
+
+        <g id="birdSet" fill="none" stroke="#57899b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.62">
+          <path d="M 458 306 Q 468 296 478 306 Q 488 296 498 306"/>
+          <path d="M 522 274 Q 530 266 538 274 Q 546 266 554 274" stroke-width="2"/>
+          <path d="M 592 322 Q 600 314 608 322 Q 616 314 624 322" stroke-width="2.1"/>
+          <path d="M 1032 172 Q 1040 164 1048 172 Q 1056 164 1064 172" stroke-width="2.1"/>
+          <path d="M 1092 148 Q 1098 142 1104 148 Q 1110 142 1116 148" stroke-width="1.8"/>
+          <path d="M 636 246 Q 644 238 652 246 Q 660 238 668 246" stroke-width="2.1"/>
+          <path d="M 1438 196 Q 1446 188 1454 196 Q 1462 188 1470 196" stroke-width="2"/>
+        </g>
+
+        <!-- lake glints and lily pads -->
+        <g id="lotus">
+          <g fill="#ffd3d0">
+            <ellipse cx="0" cy="-9" rx="5" ry="9"/>
+            <ellipse cx="-7" cy="-5" rx="5" ry="8" transform="rotate(-32 -7 -5)"/>
+            <ellipse cx="7" cy="-5" rx="5" ry="8" transform="rotate(32 7 -5)"/>
+          </g>
+          <circle cx="0" cy="-3" r="3.2" fill="#ffd26a"/>
+        </g>
+
+        <g id="glintSet">
+          <g fill="none" stroke="#ffffff" stroke-linecap="round">
+            <path d="M 188 512 H 236" stroke-width="4" opacity="0.33"/>
+            <path d="M 266 524 H 322" stroke-width="3" opacity="0.26"/>
+            <path d="M 228 538 H 270" stroke-width="3" opacity="0.35"/>
+            <path d="M 304 548 H 354" stroke-width="4" opacity="0.22"/>
+            <path d="M 372 517 H 406" stroke-width="3" opacity="0.24"/>
+            <path d="M 412 534 H 472" stroke-width="3.5" opacity="0.2"/>
+            <path d="M 788 515 H 834" stroke-width="3.5" opacity="0.26"/>
+            <path d="M 840 529 H 896" stroke-width="3" opacity="0.2"/>
+            <path d="M 820 544 H 872" stroke-width="4" opacity="0.3"/>
+            <path d="M 910 554 H 958" stroke-width="3" opacity="0.23"/>
+            <path d="M 960 521 H 1004" stroke-width="3" opacity="0.22"/>
+            <path d="M 1096 516 H 1142" stroke-width="3" opacity="0.25"/>
+            <path d="M 1160 532 H 1214" stroke-width="4" opacity="0.22"/>
+            <path d="M 1180 548 H 1224" stroke-width="3" opacity="0.3"/>
+            <path d="M 1248 521 H 1308" stroke-width="3" opacity="0.24"/>
+            <path d="M 1258 540 H 1320" stroke-width="4" opacity="0.3"/>
+            <path d="M 1282 556 H 1330" stroke-width="3" opacity="0.24"/>
+            <path d="M 1452 524 H 1502" stroke-width="3" opacity="0.25"/>
+            <path d="M 1464 542 H 1522" stroke-width="4" opacity="0.23"/>
+            <path d="M 1530 556 H 1572" stroke-width="3" opacity="0.2"/>
+            <path d="M 28 530 H 70" stroke-width="3" opacity="0.22"/>
+            <path d="M 66 548 H 116" stroke-width="4" opacity="0.2"/>
+          </g>
+          <g fill="#fff9e8" opacity="0.62">
+            <circle cx="250" cy="518" r="2.4"/>
+            <circle cx="344" cy="526" r="2"/>
+            <circle cx="452" cy="544" r="2.4"/>
+            <circle cx="868" cy="520" r="2"/>
+            <circle cx="944" cy="540" r="2.4"/>
+            <circle cx="1124" cy="528" r="2"/>
+            <circle cx="1210" cy="514" r="2.2"/>
+            <circle cx="1294" cy="532" r="2.6"/>
+            <circle cx="1366" cy="548" r="2"/>
+            <circle cx="1486" cy="516" r="2.2"/>
+          </g>
+          <g>
+            <ellipse cx="322" cy="562" rx="24" ry="7" fill="#6ba777" opacity="0.92"/>
+            <path d="M 322 562 L 340 558" fill="none" stroke="#93ca93" stroke-width="2.4" stroke-linecap="round"/>
+            <ellipse cx="356" cy="570" rx="15" ry="4.5" fill="#7cb483" opacity="0.82"/>
+            <use href="#lotus" transform="translate(310 555) scale(0.8)"/>
+            <ellipse cx="922" cy="560" rx="26" ry="7.5" fill="#6ba777" opacity="0.92"/>
+            <path d="M 922 560 L 941 556" fill="none" stroke="#93ca93" stroke-width="2.4" stroke-linecap="round"/>
+            <use href="#lotus" transform="translate(936 553) scale(0.9)"/>
+            <ellipse cx="1372" cy="566" rx="19" ry="5.5" fill="#78b081" opacity="0.86"/>
+            <use href="#lotus" transform="translate(1362 559) scale(0.65)"/>
+          </g>
+        </g>
+
+        <g id="reeds">
+          <path d="M -12 0 C -14 -24 -8 -42 -12 -62 M 0 0 C 1 -24 -2 -44 2 -68 M 12 0 C 14 -20 10 -38 15 -54" fill="none" stroke="#5f9268" stroke-width="3" stroke-linecap="round"/>
+          <g fill="#8a6a45">
+            <rect x="-15.5" y="-76" width="7" height="20" rx="3.5"/>
+            <rect x="-1" y="-84" width="7" height="22" rx="3.5"/>
+            <rect x="11" y="-66" width="6.5" height="18" rx="3.2"/>
+          </g>
+          <path d="M -10 -18 Q -24 -34 -20 -42 M 6 -20 Q 22 -32 20 -46" fill="none" stroke="#75a878" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+        <g id="reedsSet">
+          <use href="#reeds" transform="translate(160 586) scale(0.82)"/>
+          <use href="#reeds" transform="translate(492 586) scale(1.04)"/>
+          <use href="#reeds" transform="translate(1024 586) scale(0.9)"/>
+          <use href="#reeds" transform="translate(1442 586) scale(1.05)"/>
+        </g>
+
+        <g id="duck">
+          <ellipse cx="0" cy="14" rx="28" ry="4" fill="#ffffff" opacity="0.28"/>
+          <path d="M -22 6 C -22 -8 -6 -14 8 -12 C 20 -10 26 -2 22 6 C 12 12 -10 12 -22 6 Z" fill="#fffaf0"/>
+          <path d="M 10 -8 C 15 -20 14 -30 22 -32 C 29 -33 31 -27 28 -22 C 25 -18 23 -12 22 -4 Z" fill="#fffaf0"/>
+          <circle cx="24" cy="-29" r="8" fill="#fffaf0"/>
+          <path d="M 31 -29 L 42 -26 L 32 -22 Z" fill="#f5a243"/>
+          <circle cx="26" cy="-31" r="1.6" fill="#2e3f3b"/>
+          <path d="M -10 -2 C -2 -8 8 -6 14 0" fill="none" stroke="#d8e6e2" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+
+        <!-- far shore trees -->
+        <g id="ftA">
+          <rect x="-2.5" y="-22" width="5" height="24" rx="2" fill="#88977d"/>
+          <circle cx="0" cy="-36" r="22" fill="#80bfa1"/>
+          <circle cx="-14" cy="-27" r="14" fill="#73b496"/>
+          <circle cx="15" cy="-29" r="16" fill="#8dc9aa"/>
+          <circle cx="-2" cy="-46" r="13" fill="#9ad2b4"/>
+        </g>
+        <g id="ftB">
+          <rect x="-2" y="-30" width="4" height="32" rx="1.5" fill="#88977d"/>
+          <ellipse cx="0" cy="-58" rx="13" ry="32" fill="#76b597"/>
+          <ellipse cx="-4" cy="-64" rx="7" ry="20" fill="#92caab" opacity="0.8"/>
+        </g>
+        <g id="ftC">
+          <circle cx="-18" cy="-18" r="17" fill="#74b394"/>
+          <circle cx="6" cy="-24" r="22" fill="#83c0a0"/>
+          <circle cx="23" cy="-15" r="15" fill="#8bc8a7"/>
+          <circle cx="0" cy="-10" r="14" fill="#6fae8f"/>
+        </g>
+
+        <g id="farTreesSet">
+          <use href="#ftA" transform="translate(42 586) scale(0.72)"/>
+          <use href="#ftB" transform="translate(98 586) scale(0.8)"/>
+          <use href="#ftC" transform="translate(154 587) scale(0.62)"/>
+          <use href="#ftB" transform="translate(566 586) scale(0.76)"/>
+          <use href="#ftA" transform="translate(622 586) scale(0.86)"/>
+          <use href="#ftA" transform="translate(686 587) scale(0.62)"/>
+          <use href="#ftC" transform="translate(742 586) scale(0.72)"/>
+          <use href="#ftB" transform="translate(1118 586) scale(0.82)"/>
+          <use href="#ftA" transform="translate(1178 586) scale(0.72)"/>
+          <use href="#ftB" transform="translate(1234 586) scale(0.62)"/>
+          <use href="#ftC" transform="translate(1510 586) scale(0.68)"/>
+          <use href="#ftB" transform="translate(1560 586) scale(0.72)"/>
+        </g>
+
+        <!-- ============ flowers and plants ============ -->
+        <g id="daisy">
+          <g fill="#fffaf0">
+            <ellipse cx="0" cy="-8" rx="4" ry="8"/>
+            <ellipse cx="0" cy="-8" rx="4" ry="8" transform="rotate(45)"/>
+            <ellipse cx="0" cy="-8" rx="4" ry="8" transform="rotate(90)"/>
+            <ellipse cx="0" cy="-8" rx="4" ry="8" transform="rotate(135)"/>
+            <ellipse cx="0" cy="-8" rx="4" ry="8" transform="rotate(180)"/>
+            <ellipse cx="0" cy="-8" rx="4" ry="8" transform="rotate(225)"/>
+            <ellipse cx="0" cy="-8" rx="4" ry="8" transform="rotate(270)"/>
+            <ellipse cx="0" cy="-8" rx="4" ry="8" transform="rotate(315)"/>
+          </g>
+          <circle r="4.7" fill="#ffcc4d"/>
+          <circle cx="-1.4" cy="-1.2" r="1.6" fill="#ffe59a" opacity="0.9"/>
+        </g>
+        <g id="daisyPink">
+          <g fill="#ffd6d0">
+            <ellipse cx="0" cy="-8" rx="4" ry="8"/>
+            <ellipse cx="0" cy="-8" rx="4" ry="8" transform="rotate(45)"/>
+            <ellipse cx="0" cy="-8" rx="4" ry="8" transform="rotate(90)"/>
+            <ellipse cx="0" cy="-8" rx="4" ry="8" transform="rotate(135)"/>
+            <ellipse cx="0" cy="-8" rx="4" ry="8" transform="rotate(180)"/>
+            <ellipse cx="0" cy="-8" rx="4" ry="8" transform="rotate(225)"/>
+            <ellipse cx="0" cy="-8" rx="4" ry="8" transform="rotate(270)"/>
+            <ellipse cx="0" cy="-8" rx="4" ry="8" transform="rotate(315)"/>
+          </g>
+          <circle r="4.5" fill="#ffd166"/>
+          <circle cx="-1.3" cy="-1.1" r="1.5" fill="#fff0b0" opacity="0.9"/>
+        </g>
+        <g id="tulipPink">
+          <path d="M -8 -18 C -14 -24 -14 -36 -8 -40 C -4 -32 4 -32 8 -40 C 14 -36 14 -24 8 -18 C 2 -14 -2 -14 -8 -18 Z" fill="#f7a6ae"/>
+          <path d="M -8 -18 C -14 -24 -14 -36 -8 -40 C -6 -31 -4 -24 0 -17 C -3 -15 -6 -16 -8 -18 Z" fill="#ffd1d5" opacity="0.75"/>
+        </g>
+        <g id="tulipYellow">
+          <path d="M -8 -18 C -14 -24 -14 -36 -8 -40 C -4 -32 4 -32 8 -40 C 14 -36 14 -24 8 -18 C 2 -14 -2 -14 -8 -18 Z" fill="#ffd471"/>
+          <path d="M -8 -18 C -14 -24 -14 -36 -8 -40 C -6 -31 -4 -24 0 -17 C -3 -15 -6 -16 -8 -18 Z" fill="#ffecb1" opacity="0.78"/>
+        </g>
+
+        <g id="bushA">
+          <ellipse cx="0" cy="3" rx="86" ry="10" fill="#5d8f5e" opacity="0.22"/>
+          <circle cx="-48" cy="-24" r="36" fill="#5b9c6b"/>
+          <circle cx="0" cy="-38" r="46" fill="#6cae77"/>
+          <circle cx="48" cy="-26" r="38" fill="#62a671"/>
+          <circle cx="-18" cy="-52" r="27" fill="#83c18b"/>
+          <circle cx="30" cy="-56" r="22" fill="#8dca93"/>
+          <g fill="#4c8a60" opacity="0.5">
+            <ellipse cx="30" cy="-28" rx="12" ry="5" transform="rotate(25 30 -28)"/>
+            <ellipse cx="-34" cy="-44" rx="10" ry="4.5" transform="rotate(-25 -34 -44)"/>
+          </g>
+          <use href="#daisy" transform="translate(-44 -40) scale(0.95)"/>
+          <use href="#daisy" transform="translate(-8 -66) scale(0.82)"/>
+          <use href="#daisyPink" transform="translate(38 -46) scale(0.9)"/>
+          <use href="#daisy" transform="translate(70 -30) scale(0.72)"/>
+          <use href="#daisyPink" transform="translate(-78 -27) scale(0.7)"/>
+        </g>
+
+        <g id="bushB">
+          <ellipse cx="0" cy="3" rx="78" ry="9" fill="#5d8f5e" opacity="0.2"/>
+          <circle cx="-42" cy="-22" r="32" fill="#70ad79"/>
+          <circle cx="4" cy="-34" r="40" fill="#7eba84"/>
+          <circle cx="42" cy="-22" r="31" fill="#66a572"/>
+          <circle cx="-12" cy="-48" r="23" fill="#93cd98"/>
+          <g fill="#4f8b61" opacity="0.48">
+            <ellipse cx="-44" cy="-12" rx="12" ry="5" transform="rotate(-18 -44 -12)"/>
+            <ellipse cx="24" cy="-38" rx="10" ry="4.5" transform="rotate(30 24 -38)"/>
+          </g>
+          <use href="#daisy" transform="translate(-24 -52) scale(0.88)"/>
+          <use href="#daisy" transform="translate(40 -38) scale(0.78)"/>
+          <use href="#daisyPink" transform="translate(6 -22) scale(0.72)"/>
+          <use href="#daisyPink" transform="translate(-56 -28) scale(0.66)"/>
+        </g>
+
+        <g id="flowerClump">
+          <g fill="none" stroke="#4f9362" stroke-width="3.2" stroke-linecap="round">
+            <path d="M -22 0 C -22 -22 -18 -32 -24 -44"/>
+            <path d="M 0 0 C 0 -30 4 -42 0 -56"/>
+            <path d="M 22 0 C 22 -20 18 -30 24 -40"/>
+          </g>
+          <g fill="#5e9f6d">
+            <ellipse cx="-30" cy="-16" rx="11" ry="4.2" transform="rotate(38 -30 -16)"/>
+            <ellipse cx="10" cy="-20" rx="11" ry="4.2" transform="rotate(-35 10 -20)"/>
+            <ellipse cx="31" cy="-12" rx="9" ry="3.6" transform="rotate(35 31 -12)"/>
+          </g>
+          <use href="#tulipPink" transform="translate(-24 -46) scale(1.1)"/>
+          <use href="#daisy" transform="translate(0 -62) scale(1.25)"/>
+          <use href="#tulipYellow" transform="translate(24 -42) scale(1)"/>
+          <use href="#daisyPink" transform="translate(38 -23) scale(0.82)"/>
+          <use href="#daisy" transform="translate(-44 -22) scale(0.8)"/>
+        </g>
+
+        <!-- ============ park trees & props ============ -->
+        <g id="treeBig">
+          <path d="M -20 0 C -16 -50 -24 -96 -16 -150 L 10 -150 C 12 -96 16 -46 22 0 Z" fill="#8b6a4c"/>
+          <path d="M 10 -146 C 14 -96 16 -46 22 0" fill="none" stroke="#a98664" stroke-width="6" opacity="0.65"/>
+          <path d="M -8 -74 C -26 -94 -40 -108 -50 -128 M 0 -106 C 18 -124 30 -134 44 -154" fill="none" stroke="#8b6a4c" stroke-width="12" stroke-linecap="round"/>
+          <circle cx="-64" cy="-164" r="58" fill="#5a9f71"/>
+          <circle cx="52" cy="-160" r="62" fill="#63a978"/>
+          <circle cx="0" cy="-214" r="76" fill="#6eb681"/>
+          <circle cx="-58" cy="-224" r="52" fill="#7cc08c"/>
+          <circle cx="58" cy="-224" r="50" fill="#86c795"/>
+          <circle cx="2" cy="-270" r="46" fill="#79bd8b"/>
+          <circle cx="-28" cy="-246" r="34" fill="#90d09d" opacity="0.75"/>
+          <circle cx="30" cy="-188" r="40" fill="#5da674" opacity="0.45"/>
+          <g fill="#a6dca9" opacity="0.6">
+            <ellipse cx="-70" cy="-184" rx="11" ry="6" transform="rotate(-25 -70 -184)"/>
+            <ellipse cx="34" cy="-248" rx="10" ry="6" transform="rotate(20 34 -248)"/>
+            <ellipse cx="76" cy="-198" rx="9" ry="5" transform="rotate(35 76 -198)"/>
+          </g>
+          <g fill="#497f5f" opacity="0.48">
+            <ellipse cx="-30" cy="-184" rx="12" ry="6" transform="rotate(15 -30 -184)"/>
+            <ellipse cx="42" cy="-172" rx="10" ry="5" transform="rotate(-20 42 -172)"/>
+            <ellipse cx="-56" cy="-260" rx="9" ry="5" transform="rotate(-35 -58 -260)"/>
+          </g>
+        </g>
+
+        <g id="treeRound">
+          <path d="M -12 0 C -10 -36 -15 -64 -10 -104 L 6 -104 C 8 -64 10 -34 14 0 Z" fill="#937152"/>
+          <path d="M 4 -100 C 6 -64 8 -34 14 0" fill="none" stroke="#b08c6b" stroke-width="4" opacity="0.65"/>
+          <path d="M -4 -70 C -18 -86 -28 -96 -34 -112 M 2 -92 C 14 -106 24 -114 34 -128" fill="none" stroke="#937152" stroke-width="9" stroke-linecap="round"/>
+          <circle cx="-48" cy="-134" r="44" fill="#6aad7a"/>
+          <circle cx="44" cy="-132" r="46" fill="#75b984"/>
+          <circle cx="0" cy="-176" r="56" fill="#80c38f"/>
+          <circle cx="-36" cy="-184" r="34" fill="#93d09d"/>
+          <circle cx="36" cy="-196" r="30" fill="#8ccb99"/>
+          <g fill="#fee6a6" opacity="0.88">
+            <circle cx="-40" cy="-146" r="4"/>
+            <circle cx="28" cy="-158" r="4"/>
+            <circle cx="62" cy="-142" r="4"/>
+            <circle cx="-10" cy="-204" r="4"/>
+            <circle cx="-64" cy="-122" r="3.2"/>
+          </g>
+          <g fill="#4f8f66" opacity="0.45">
+            <ellipse cx="22" cy="-128" rx="10" ry="5" transform="rotate(20 22 -128)"/>
+            <ellipse cx="-30" cy="-164" rx="9" ry="4.5" transform="rotate(-25 -30 -164)"/>
+          </g>
+        </g>
+
+        <g id="willow">
+          <path d="M -18 0 C -12 -44 -28 -94 -16 -150 C -10 -174 2 -190 12 -204" fill="none" stroke="#80654d" stroke-width="20" stroke-linecap="round"/>
+          <path d="M -10 -82 C -34 -100 -48 -112 -62 -128 M -4 -126 C 18 -144 36 -152 52 -170" fill="none" stroke="#80654d" stroke-width="11" stroke-linecap="round"/>
+          <circle cx="-66" cy="-186" r="50" fill="#74b184"/>
+          <circle cx="66" cy="-182" r="52" fill="#7fbd8a"/>
+          <circle cx="0" cy="-230" r="66" fill="#86c591"/>
+          <circle cx="-62" cy="-234" r="42" fill="#92cf9d"/>
+          <circle cx="58" cy="-236" r="40" fill="#9bd6a4"/>
+          <circle cx="0" cy="-276" r="36" fill="#8bc995"/>
+          <g fill="#5f9870" opacity="0.35">
+            <ellipse cx="-34" cy="-246" rx="16" ry="7" transform="rotate(-25 -34 -246)"/>
+            <ellipse cx="40" cy="-218" rx="15" ry="6" transform="rotate(28 40 -218)"/>
+          </g>
+          <g fill="none" stroke="#6fa87a" stroke-width="2.4" stroke-linecap="round" opacity="0.82">
+            <path d="M -118 -160 C -126 -128 -116 -100 -124 -72"/>
+            <path d="M -96 -140 C -102 -112 -94 -88 -100 -60"/>
+            <path d="M -72 -126 C -78 -100 -70 -78 -76 -48"/>
+            <path d="M -48 -120 C -50 -94 -44 -72 -48 -42"/>
+            <path d="M -22 -116 C -24 -88 -18 -66 -22 -34"/>
+            <path d="M 4 -116 C 6 -88 0 -64 4 -36"/>
+            <path d="M 30 -120 C 34 -94 26 -70 30 -44"/>
+            <path d="M 56 -126 C 62 -100 54 -76 58 -50"/>
+            <path d="M 82 -140 C 88 -112 80 -88 86 -62"/>
+            <path d="M 106 -156 C 114 -126 104 -102 112 -76"/>
+            <path d="M 126 -176 C 132 -146 124 -122 132 -98"/>
+          </g>
+          <g fill="none" stroke="#a5d69e" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="0.1 11" opacity="0.9">
+            <path d="M -118 -160 C -126 -128 -116 -100 -124 -72"/>
+            <path d="M -96 -140 C -102 -112 -94 -88 -100 -60"/>
+            <path d="M -72 -126 C -78 -100 -70 -78 -76 -48"/>
+            <path d="M -48 -120 C -50 -94 -44 -72 -48 -42"/>
+            <path d="M -22 -116 C -24 -88 -18 -66 -22 -34"/>
+            <path d="M 4 -116 C 6 -88 0 -64 4 -36"/>
+            <path d="M 30 -120 C 34 -94 26 -70 30 -44"/>
+            <path d="M 56 -126 C 62 -100 54 -76 58 -50"/>
+            <path d="M 82 -140 C 88 -112 80 -88 86 -62"/>
+            <path d="M 106 -156 C 114 -126 104 -102 112 -76"/>
+            <path d="M 126 -176 C 132 -146 124 -122 132 -98"/>
+          </g>
+        </g>
+
+        <g id="lamp">
+          <ellipse cx="0" cy="1" rx="27" ry="8" fill="#3e6257" opacity="0.28"/>
+          <path d="M -14 0 C -14 -26 -8 -42 -6 -186 L 6 -186 C 8 -42 14 -26 14 0 Z" fill="#355f53"/>
+          <path d="M -8 -30 L 8 -30 M -7 -40 L 7 -40 M -4 -16 L 4 -16" fill="none" stroke="#86a99b" stroke-width="2.4" opacity="0.55"/>
+          <path d="M -10 0 C -10 -24 -5 -38 -4 -180" fill="none" stroke="#7b9f91" stroke-width="2.2" opacity="0.45"/>
+          <path d="M -6 -186 C 18 -212 50 -208 58 -186 L 58 -170" fill="none" stroke="#355f53" stroke-width="8" stroke-linecap="round"/>
+          <circle cx="58" cy="-146" r="44" fill="url(#lampGlow)"/>
+          <path d="M 38 -169 L 78 -169 L 68 -186 L 48 -186 Z" fill="#355f53" stroke="#2b5046" stroke-width="2.5" stroke-linejoin="round"/>
+          <rect x="42" y="-165" width="32" height="40" rx="4" fill="#ffe6a1" stroke="#355f53" stroke-width="4"/>
+          <path d="M 58 -165 V -125 M 47 -152 H 69" fill="none" stroke="#355f53" stroke-width="2.4" opacity="0.7"/>
+          <path d="M 38 -126 L 78 -126 L 70 -113 L 46 -113 Z" fill="#355f53" stroke="#2b5046" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="58" cy="-109" r="4" fill="#355f53"/>
+        </g>
+
+        <g id="bench">
+          <ellipse cx="0" cy="3" rx="98" ry="9" fill="#3d5a45" opacity="0.22"/>
+          <g fill="#b17a4c">
+            <rect x="-84" y="-98" width="168" height="15" rx="7"/>
+            <rect x="-80" y="-78" width="160" height="13" rx="6" fill="#bd8757"/>
+            <rect x="-78" y="-60" width="156" height="12" rx="6" fill="#aa7448"/>
+          </g>
+          <g fill="none" stroke="#3b5e52" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M -86 -42 L -86 -58 C -86 -68 -76 -68 -68 -68"/>
+            <path d="M 86 -42 L 86 -58 C 86 -68 76 -68 68 -68"/>
+            <path d="M -78 -38 L -80 0"/>
+            <path d="M 78 -38 L 80 0"/>
+            <path d="M -66 -38 L -68 0" opacity="0.55"/>
+            <path d="M 66 -38 L 68 0" opacity="0.55"/>
+          </g>
+          <rect x="-92" y="-45" width="184" height="15" rx="7" fill="#cb9866"/>
+          <rect x="-88" y="-32" width="176" height="8" rx="4" fill="#a97246"/>
+          <path d="M -86 -99 Q 0 -103 86 -99" fill="none" stroke="#d8a576" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+          <g transform="translate(46 -108)">
+            <ellipse cx="0" cy="0" rx="11" ry="8.5" fill="#d9b48e"/>
+            <circle cx="8" cy="-6" r="6" fill="#d9b48e"/>
+            <path d="M 14 -6 L 23 -4 L 14 -1 Z" fill="#e7a259"/>
+            <circle cx="10" cy="-7" r="1.2" fill="#3a3028"/>
+            <path d="M -8 -2 Q -20 -8 -22 -16 Q -12 -12 -4 -5 Z" fill="#bf9872"/>
+            <path d="M 2 7 L 2 12 M 7 6 L 8 12" fill="none" stroke="#6e573f" stroke-width="1.6" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <g id="sign">
+          <rect x="-7" y="-148" width="14" height="151" rx="5" fill="#7a5b45"/>
+          <rect x="-3" y="-140" width="3" height="130" rx="1.5" fill="#9d7a5d" opacity="0.65"/>
+          <rect x="-76" y="-196" width="152" height="56" rx="15" fill="#3f7d63" stroke="#f8ecd0" stroke-width="3.5"/>
+          <path d="M -62 -186 C -52 -191 -42 -191 -34 -186" fill="none" stroke="#86b89b" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+          <text x="0" y="-157" text-anchor="middle" font-family="'KaiTi','STKaiti','Kaiti SC','Noto Serif SC',serif" font-size="32" font-weight="700" letter-spacing="5" fill="#fff4d8">绿道</text>
+          <rect x="-62" y="-132" width="134" height="38" rx="12" fill="#fff1d5" stroke="#86a38e" stroke-width="2.5"/>
+          <text x="-10" y="-107" text-anchor="middle" font-family="'KaiTi','STKaiti','Kaiti SC','Noto Serif SC',serif" font-size="19" font-weight="700" letter-spacing="2" fill="#3f7d63">湖心亭</text>
+          <path d="M 24 -113 L 44 -113 M 36 -121 L 44 -113 L 36 -105" fill="none" stroke="#3f7d63" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M -62 -147 C -24 -151 22 -151 62 -147" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.24"/>
+        </g>
+
+        <g id="midSet">
+          <use href="#treeBig" transform="translate(150 636) scale(1)"/>
+          <use href="#bushA" transform="translate(320 636) scale(0.86)"/>
+          <use href="#sign" transform="translate(458 636) scale(0.9)"/>
+          <use href="#lamp" transform="translate(604 636) scale(0.95)"/>
+          <use href="#bushB" transform="translate(724 636) scale(0.82)"/>
+          <use href="#treeRound" transform="translate(880 636) scale(0.96)"/>
+          <use href="#flowerClump" transform="translate(1000 636)"/>
+          <use href="#bench" transform="translate(1132 636) scale(0.94)"/>
+          <use href="#willow" transform="translate(1370 636) scale(0.96)"/>
+          <use href="#bushA" transform="translate(1532 637) scale(0.68)"/>
+        </g>
+
+        <!-- ============ foreground garden ============ -->
+        <g id="fgLeaves">
+          <path d="M -2 2 C -26 -40 -74 -66 -112 -126 C -62 -112 -18 -80 6 -24 Z" fill="#2f6a4b"/>
+          <path d="M 4 2 C 30 -38 80 -62 116 -112 C 68 -100 26 -72 -2 -20 Z" fill="#3d7b56"/>
+          <path d="M 0 4 C -22 -44 -10 -98 4 -148 C 22 -96 26 -42 8 4 Z" fill="#4d8d60"/>
+          <path d="M -74 -86 C -40 -76 -12 -48 0 -14" fill="none" stroke="#7ab283" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+          <path d="M 78 -82 C 46 -70 20 -42 4 -12" fill="none" stroke="#8cc18f" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+          <path d="M 4 -112 C 2 -76 2 -38 4 -8" fill="none" stroke="#9bcc98" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+          <path d="M -30 2 C -56 -22 -92 -32 -126 -56 C -88 -54 -48 -38 -18 -10 Z" fill="#5d9c6c"/>
+          <path d="M 36 2 C 62 -20 98 -28 132 -50 C 94 -50 54 -36 24 -10 Z" fill="#6ba877"/>
+          <g fill="#86bb85" opacity="0.45">
+            <ellipse cx="-72" cy="-94" rx="18" ry="8" transform="rotate(38 -72 -94)"/>
+            <ellipse cx="76" cy="-82" rx="17" ry="7.5" transform="rotate(-34 76 -82)"/>
+          </g>
+        </g>
+
+        <g id="fgBush">
+          <ellipse cx="0" cy="2" rx="104" ry="10" fill="#214a37" opacity="0.35"/>
+          <circle cx="-66" cy="-34" r="46" fill="#3d7a55"/>
+          <circle cx="-10" cy="-52" r="56" fill="#4a8a60"/>
+          <circle cx="56" cy="-40" r="50" fill="#427f58"/>
+          <circle cx="16" cy="-78" r="38" fill="#64a273"/>
+          <circle cx="-44" cy="-72" r="30" fill="#5a986b"/>
+          <g fill="#2c6045" opacity="0.5">
+            <ellipse cx="42" cy="-24" rx="18" ry="7" transform="rotate(25 42 -24)"/>
+            <ellipse cx="-58" cy="-46" rx="15" ry="6" transform="rotate(-30 -58 -46)"/>
+          </g>
+          <use href="#daisy" transform="translate(-38 -84) scale(1.25)"/>
+          <use href="#daisyPink" transform="translate(28 -96) scale(1.05)"/>
+          <use href="#daisy" transform="translate(68 -58) scale(1.1)"/>
+          <use href="#daisy" transform="translate(-74 -52) scale(0.95)"/>
+        </g>
+
+        <g id="fgDaisies">
+          <g fill="none" stroke="#3f7852" stroke-width="4.5" stroke-linecap="round">
+            <path d="M -34 2 C -36 -34 -32 -58 -38 -84"/>
+            <path d="M 0 2 C -2 -40 4 -72 0 -110"/>
+            <path d="M 34 2 C 36 -30 30 -52 38 -76"/>
+          </g>
+          <g fill="#5b986c">
+            <ellipse cx="-46" cy="-28" rx="13" ry="5" transform="rotate(35 -46 -28)"/>
+            <ellipse cx="14" cy="-32" rx="14" ry="5" transform="rotate(-35 14 -32)"/>
+            <ellipse cx="46" cy="-22" rx="12" ry="4.2" transform="rotate(30 46 -22)"/>
+            <ellipse cx="-14" cy="-64" rx="12" ry="4.4" transform="rotate(38 -14 -64)"/>
+          </g>
+          <use href="#daisy" transform="translate(-38 -88) scale(1.65) rotate(-8)"/>
+          <use href="#daisy" transform="translate(0 -116) scale(1.95)"/>
+          <use href="#daisyPink" transform="translate(38 -80) scale(1.45) rotate(8)"/>
+          <use href="#daisy" transform="translate(16 -58) scale(1.1) rotate(12)"/>
+        </g>
+
+        <g id="fgFern" fill="none" stroke-linecap="round">
+          <g stroke="#3d7653" stroke-width="4">
+            <path d="M -18 2 C -34 -34 -56 -58 -80 -78"/>
+            <path d="M 0 4 C -6 -40 2 -80 -2 -124"/>
+            <path d="M 18 2 C 34 -34 56 -60 82 -80"/>
+          </g>
+          <g stroke="#84b985" stroke-width="9" stroke-dasharray="0.1 14" opacity="0.9">
+            <path d="M -18 2 C -34 -34 -56 -58 -80 -78"/>
+            <path d="M 0 4 C -6 -40 2 -80 -2 -124"/>
+            <path d="M 18 2 C 34 -34 56 -60 82 -80"/>
+          </g>
+        </g>
+
+        <g id="fgSet">
+          <use href="#fgLeaves" transform="translate(144 902)"/>
+          <use href="#fgDaisies" transform="translate(330 902)"/>
+          <use href="#fgBush" transform="translate(478 902) scale(0.98)"/>
+          <use href="#fgLeaves" transform="translate(656 904) scale(0.86)"/>
+          <use href="#fgFern" transform="translate(822 902)"/>
+          <use href="#fgDaisies" transform="translate(928 902) scale(0.88)"/>
+        </g>
+
+        <g id="butterflyTemplate">
+          <g class="wing wing-l">
+            <path d="M -2 -2 C -14 -22 -32 -20 -28 -4 C -25 7 -12 7 -2 2 Z"/>
+            <path d="M -2 2 C -13 4 -22 13 -16 21 C -8 23 -2 13 -1 5 Z"/>
+          </g>
+          <g class="wing wing-r">
+            <path d="M 2 -2 C 14 -22 32 -20 28 -4 C 25 7 12 7 2 2 Z"/>
+            <path d="M 2 2 C 13 4 22 13 16 21 C 8 23 2 13 1 5 Z"/>
+          </g>
+          <ellipse cx="0" cy="-2" rx="3.4" ry="10" fill="#5b4e42"/>
+          <circle cx="0" cy="-13" r="3.2" fill="#5b4e42"/>
+          <path d="M -1 -15 C -4 -22 -10 -22 -12 -26 M 1 -15 C 4 -22 10 -22 12 -26" fill="none" stroke="#5b4e42" stroke-width="1.6" stroke-linecap="round"/>
+        </g>
+      </defs>
+
+      <!-- ============ sky ============ -->
+      <rect x="-800" y="-500" width="3200" height="1800" fill="url(#skyGrad)"/>
+
+      <g transform="translate(1280 166)">
+        <circle r="196" fill="url(#sunGlow)"/>
+        <g id="sunRays" fill="none" stroke="#fff3c0" stroke-width="5" stroke-linecap="round" opacity="0.5">
+          <path d="M 88 0 H 110 M -88 0 H -110 M 0 88 V 110 M 0 -88 V -110 M 62 62 L 78 78 M -62 -62 L -78 -78 M 62 -62 L 78 -78 M -62 62 L -78 78"/>
+        </g>
+        <circle r="64" fill="url(#sunCore)"/>
+        <circle cx="-22" cy="-20" r="24" fill="#ffffff" opacity="0.22"/>
+      </g>
+
+      <g class="layer" data-speed="0.055" data-period="1600">
+        <use href="#cloudSet"/>
+        <use href="#cloudSet" x="1600"/>
+      </g>
+
+      <g class="layer" data-speed="0.085" data-period="1600">
+        <use href="#birdSet"/>
+        <use href="#birdSet" x="1600"/>
+      </g>
+
+      <g class="layer" data-speed="0.13" data-period="1600">
+        <use href="#hillFarShape" fill="url(#hillFarGrad)"/>
+        <use href="#hillFarShape" x="1600" fill="url(#hillFarGrad)"/>
+      </g>
+
+      <g class="layer" data-speed="0.19" data-period="1600">
+        <use href="#hillNearShape" fill="url(#hillNearGrad)"/>
+        <use href="#hillNearShape" x="1600" fill="url(#hillNearGrad)"/>
+      </g>
+
+      <!-- lake -->
+      <rect x="-80" y="496" width="1760" height="118" fill="url(#lakeGrad)"/>
+      <path d="M 1214 496 L 1348 496 L 1310 608 L 1256 608 Z" fill="url(#sunPathGrad)"/>
+
+      <g class="layer" data-speed="0.27" data-period="1600">
+        <use href="#glintSet"/>
+        <use href="#glintSet" x="1600"/>
+        <use href="#reedsSet"/>
+        <use href="#reedsSet" x="1600"/>
+
+        <g transform="translate(250 550) scale(1.05)">
+          <g class="duck-bob" data-phase="0.2"><use href="#duck"/></g>
+        </g>
+        <g transform="translate(334 558) scale(0.78)">
+          <g class="duck-bob" data-phase="1.4"><use href="#duck"/></g>
+        </g>
+        <g transform="translate(874 544) scale(0.95)">
+          <g class="duck-bob" data-phase="2.6"><use href="#duck"/></g>
+        </g>
+        <g transform="translate(966 556) scale(0.86) scale(-1 1)">
+          <g class="duck-bob" data-phase="3.8"><use href="#duck"/></g>
+        </g>
+
+        <g transform="translate(1850 550) scale(1.05)">
+          <g class="duck-bob" data-phase="1.5"><use href="#duck"/></g>
+        </g>
+        <g transform="translate(1934 558) scale(0.78)">
+          <g class="duck-bob" data-phase="2.7"><use href="#duck"/></g>
+        </g>
+        <g transform="translate(2474 544) scale(0.95)">
+          <g class="duck-bob" data-phase="3.9"><use href="#duck"/></g>
+        </g>
+        <g transform="translate(2566 556) scale(0.86) scale(-1 1)">
+          <g class="duck-bob" data-phase="5.1"><use href="#duck"/></g>
+        </g>
+      </g>
+
+      <!-- meadow -->
+      <path d="M -80 578 C 140 572 340 586 560 578 C 780 570 1000 588 1220 578 C 1400 570 1540 582 1680 576 L 1680 680 L -80 680 Z" fill="url(#meadowGrad)"/>
+
+      <g class="layer" data-speed="0.36" data-period="1600">
+        <use href="#farTreesSet"/>
+        <use href="#farTreesSet" x="1600"/>
+      </g>
+
+      <g class="layer" data-speed="0.6" data-period="1600">
+        <use href="#midSet"/>
+        <use href="#midSet" x="1600"/>
+      </g>
+
+      <g id="butterflyLayer" class="layer" data-speed="0.46" data-period="1600"></g>
+
+      <!-- ============ greenway (one 4000px terrain lap, repeated) ============ -->
+      <g id="terrainLayer" class="layer" data-speed="1" data-period="4000" aria-hidden="true">
+        <g id="terrainPeriod"></g>
+        <g id="terrainPeriodCopy" transform="translate(4000 0)"></g>
+      </g>
+
+      <!-- foreground garden base + moving plants -->
+      <path d="M -80 848 C 40 856 170 842 360 850 C 590 860 780 842 1010 852 C 1250 862 1460 846 1680 856 L 1680 960 L -80 960 Z" fill="url(#fgGrad)"/>
+
+      <g class="layer" data-speed="1.27" data-period="1000">
+        <use href="#fgSet"/>
+        <use href="#fgSet" x="1000"/>
+        <use href="#fgSet" x="2000"/>
+      </g>
+
+      <!-- ============ orange kitten on a bicycle ============ -->
+      <g id="rider" transform="translate(790 724)">
+        <!-- high-speed streaks -->
+        <g id="speedStreaks" fill="none" stroke="#fff8e7" stroke-linecap="round" opacity="0">
+          <line class="streak" x1="-328" y1="-176" x2="-236" y2="-176" stroke-width="3.2" stroke-dasharray="36 98"/>
+          <line class="streak" x1="-358" y1="-224" x2="-276" y2="-224" stroke-width="2.5" stroke-dasharray="24 72"/>
+          <line class="streak" x1="-300" y1="-122" x2="-232" y2="-122" stroke-width="2.2" stroke-dasharray="20 62"/>
+          <line class="streak" x1="-376" y1="-82" x2="-292" y2="-82" stroke-width="2.3" stroke-dasharray="28 80"/>
+        </g>
+
+        <!-- soft dust puffs behind the rear wheel -->
+        <g id="dustPuffs" fill="#fff2d8">
+          <circle id="dust0" cx="0" cy="0" r="6" opacity="0"/>
+          <circle id="dust1" cx="0" cy="0" r="6" opacity="0"/>
+          <circle id="dust2" cx="0" cy="0" r="6" opacity="0"/>
+        </g>
+
+        <!-- contact shadow -->
+        <ellipse cx="-2" cy="7" rx="232" ry="19" fill="#394838" opacity="0.16" filter="url(#softShadow)"/>
+        <ellipse cx="-155" cy="3" rx="43" ry="7" fill="#2c3b2f" opacity="0.18"/>
+        <ellipse cx="155" cy="3" rx="43" ry="7" fill="#2c3b2f" opacity="0.18"/>
+
+        <!-- wheels -->
+        <g transform="translate(-155 -64)">
+          <circle r="64" fill="none" stroke="#2e4443" stroke-width="11"/>
+          <circle r="64" fill="none" stroke="#4a6360" stroke-width="2" stroke-dasharray="2 9" opacity="0.5"/>
+          <circle r="55" fill="none" stroke="#f7ecd3" stroke-width="4.5"/>
+          <circle r="51" fill="none" stroke="#b4a58a" stroke-width="1.4" opacity="0.55"/>
+          <g id="rearSpokes">
+            <g stroke="#f2e7cf" stroke-width="2.4" stroke-linecap="round">
+              <line x1="0" y1="-50" x2="0" y2="50"/>
+              <line x1="-50" y1="0" x2="50" y2="0"/>
+              <line x1="-35.4" y1="-35.4" x2="35.4" y2="35.4"/>
+              <line x1="-35.4" y1="35.4" x2="35.4" y2="-35.4"/>
+            </g>
+            <rect x="-5" y="-41" width="10" height="17" rx="5" fill="#ffcc66"/>
+            <circle cx="0" cy="40" r="3.6" fill="#ffe0a0" opacity="0.9"/>
+          </g>
+          <circle r="9.5" fill="#f5e6c8"/>
+          <circle r="4.5" fill="#3d5f5b"/>
+        </g>
+
+        <g transform="translate(155 -64)">
+          <circle r="64" fill="none" stroke="#2e4443" stroke-width="11"/>
+          <circle r="64" fill="none" stroke="#4a6360" stroke-width="2" stroke-dasharray="2 9" opacity="0.5"/>
+          <circle r="55" fill="none" stroke="#f7ecd3" stroke-width="4.5"/>
+          <circle r="51" fill="none" stroke="#b4a58a" stroke-width="1.4" opacity="0.55"/>
+          <g id="frontSpokes">
+            <g stroke="#f2e7cf" stroke-width="2.4" stroke-linecap="round">
+              <line x1="0" y1="-50" x2="0" y2="50"/>
+              <line x1="-50" y1="0" x2="50" y2="0"/>
+              <line x1="-35.4" y1="-35.4" x2="35.4" y2="35.4"/>
+              <line x1="-35.4" y1="35.4" x2="35.4" y2="-35.4"/>
+            </g>
+            <rect x="-5" y="-41" width="10" height="17" rx="5" fill="#ffcc66"/>
+            <circle cx="0" cy="40" r="3.6" fill="#ffe0a0" opacity="0.9"/>
+          </g>
+          <circle r="9.5" fill="#f5e6c8"/>
+          <circle r="4.5" fill="#3d5f5b"/>
+        </g>
+
+        <!-- fenders -->
+        <g fill="none" stroke-linecap="round">
+          <path d="M -226 -90 A 76 76 0 0 1 -93 -108" stroke="#d5b785" stroke-width="16"/>
+          <path d="M -226 -90 A 76 76 0 0 1 -93 -108" stroke="#ffefd0" stroke-width="11"/>
+          <path d="M 93 -108 A 76 76 0 0 1 225 -93" stroke="#d5b785" stroke-width="16"/>
+          <path d="M 93 -108 A 76 76 0 0 1 225 -93" stroke="#ffefd0" stroke-width="11"/>
+        </g>
+
+        <!-- brake glow (lights up while squeezing the brakes) -->
+        <g id="brakeGlow" fill="none" stroke-linecap="round" opacity="0">
+          <path d="M -203 -96 A 59 59 0 0 1 -124 -119" stroke="#ffb25c" stroke-width="5" opacity="0.85"/>
+          <path d="M 101 -88 A 59 59 0 0 1 178 -115" stroke="#ffb25c" stroke-width="5" opacity="0.85"/>
+          <g stroke="#ffe0a3" stroke-width="3">
+            <path d="M -148 -134 l -7 -10"/>
+            <path d="M -132 -128 l 1 -11"/>
+            <path d="M 154 -129 l 7 -10"/>
+            <path d="M 168 -121 l 9 -7"/>
+          </g>
+        </g>
+
+        <!-- far crank + pedal -->
+        <line id="crankFarArm" x1="-30" y1="-78" x2="-62" y2="-78" stroke="#b9a786" stroke-width="8" stroke-linecap="round"/>
+        <g id="pedalFar">
+          <rect x="-18" y="-5" width="36" height="10" rx="5" fill="#2c4543"/>
+          <rect x="-8" y="-4" width="16" height="2.8" rx="1.4" fill="#e9d8b8" opacity="0.7"/>
+        </g>
+
+        <!-- far hind leg -->
+        <g id="legFar">
+          <path id="legFarThigh" fill="none" stroke="#df8736" stroke-width="33" stroke-linecap="round"/>
+          <path id="legFarShin" fill="none" stroke="#e28b39" stroke-width="26" stroke-linecap="round"/>
+          <path id="legFarSock" fill="none" stroke="#edd7b5" stroke-width="25" stroke-linecap="round"/>
+          <ellipse id="pawFar" rx="18.5" ry="11" fill="#f5e3c7" stroke="#c99a6a" stroke-width="2"/>
+        </g>
+
+        <!-- bicycle frame -->
+        <g id="frameGroup" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M -155 -64 L -30 -78" stroke="url(#frameGrad)" stroke-width="13"/>
+          <path d="M -155 -64 L -100 -230" stroke="url(#frameGrad)" stroke-width="12"/>
+          <path d="M -30 -78 L -102 -236" stroke="url(#frameGrad)" stroke-width="16"/>
+          <path d="M -88 -202 L 84 -226" stroke="url(#frameGrad)" stroke-width="16"/>
+          <path d="M -30 -78 L 102 -184" stroke="url(#frameGrad)" stroke-width="17"/>
+          <path d="M 80 -246 L 108 -174" stroke="url(#frameGrad)" stroke-width="20"/>
+          <path d="M 102 -184 C 116 -148 132 -104 155 -64" stroke="url(#frameGrad)" stroke-width="13"/>
+
+          <path d="M -79 -205 L 80 -227" stroke="#c3f6ec" stroke-width="3.2" opacity="0.58"/>
+          <path d="M -22 -69 L 98 -174" stroke="#c3f6ec" stroke-width="3.2" opacity="0.5"/>
+          <path d="M -146 -69 L -34 -80" stroke="#c3f6ec" stroke-width="2.4" opacity="0.36"/>
+
+          <path d="M -102 -234 L -104 -252" stroke="#dcc9a4" stroke-width="8"/>
+
+          <path d="M 86 -242 L 94 -282" stroke="#2a7d80" stroke-width="10"/>
+          <path d="M 42 -297 C 60 -300 80 -291 102 -284" stroke="#2a7d80" stroke-width="10"/>
+          <path d="M 42 -297 L 66 -297" stroke="#a66a45" stroke-width="17"/>
+
+          <!-- saddle -->
+          <path d="M -148 -258 C -142 -270 -112 -274 -92 -272 C -76 -270 -62 -264 -55 -257 C -50 -252 -55 -246 -65 -246 L -128 -246 C -143 -246 -152 -251 -148 -258 Z" fill="url(#saddleGrad)" stroke="#7d4b30" stroke-width="2.5"/>
+          <path d="M -138 -260 C -122 -266 -100 -267 -86 -265" fill="none" stroke="#d29c71" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+          <circle cx="-138" cy="-251" r="2.3" fill="#f1d4a8" opacity="0.85"/>
+          <circle cx="-64" cy="-250" r="2.3" fill="#f1d4a8" opacity="0.85"/>
+
+          <!-- little bell and its bracket -->
+          <path d="M 100 -282 L 112 -272" stroke="#d7c29b" stroke-width="4.5" stroke-linecap="round" opacity="0.9"/>
+        </g>
+
+        <g id="bellGroup" transform="translate(102 -298)">
+          <path d="M -5 12 L 5 12 L 7 7 L -7 7 Z" fill="#b88a3f"/>
+          <circle r="10" fill="url(#bellGrad)" stroke="#a87a2f" stroke-width="2.4"/>
+          <path d="M -5.5 -2.4 A 6.6 6.6 0 0 1 4 -6.4" fill="none" stroke="#fff7d2" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="0" cy="-10.5" r="2.4" fill="#b88a3f"/>
+          <circle id="bellHit" cx="0" cy="2" r="22" fill="rgba(0,0,0,0)"/>
+        </g>
+
+        <!-- front basket with flowers and a baguette -->
+        <g id="basketGroup">
+          <path d="M 100 -280 C 110 -268 118 -254 122 -238" fill="none" stroke="#d8c39d" stroke-width="5" stroke-linecap="round"/>
+
+          <g transform="translate(139 -300) rotate(-17)">
+            <rect x="-9" y="-32" width="18" height="64" rx="9" fill="#e6ab63" stroke="#b77b41" stroke-width="3"/>
+            <path d="M -4 -16 l 8 6 M -4 0 l 8 6 M -4 16 l 8 6" fill="none" stroke="#c58a4c" stroke-width="3" stroke-linecap="round"/>
+          </g>
+          <path d="M 124 -238 L 132 -292 L 158 -294 L 166 -238 Z" fill="#fbf0d8" stroke="#c9ae83" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M 132 -292 L 138 -286 L 144 -292 L 150 -286 L 158 -294" fill="none" stroke="#c9ae83" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M 134 -270 L 160 -272" fill="none" stroke="#e2c9a1" stroke-width="3"/>
+
+          <g fill="none" stroke="#4e9060" stroke-width="4" stroke-linecap="round">
+            <path d="M 170 -238 C 168 -262 160 -284 158 -304"/>
+            <path d="M 178 -238 C 182 -270 186 -300 188 -326"/>
+            <path d="M 186 -238 C 196 -260 202 -282 204 -300"/>
+          </g>
+          <g fill="#68a274">
+            <ellipse cx="176" cy="-272" rx="13" ry="5.2" transform="rotate(-38 176 -272)"/>
+            <ellipse cx="184" cy="-294" rx="12" ry="4.8" transform="rotate(34 184 -294)"/>
+            <ellipse cx="196" cy="-270" rx="12" ry="4.8" transform="rotate(-34 196 -270)"/>
+            <ellipse cx="164" cy="-288" rx="9" ry="4" transform="rotate(40 164 -288)"/>
+          </g>
+
+          <path d="M 116 -232 L 206 -232 L 197 -160 Q 195 -148 183 -148 L 146 -148 Q 134 -148 131 -160 Z" fill="url(#basketGrad)" stroke="#93633a" stroke-width="4" stroke-linejoin="round"/>
+          <g clip-path="url(#basketClip)" fill="none" stroke="#9c6c3f" stroke-width="3" opacity="0.6">
+            <path d="M 112 -212 Q 160 -206 210 -212"/>
+            <path d="M 110 -190 Q 160 -184 208 -190"/>
+            <path d="M 114 -170 Q 160 -165 204 -170"/>
+            <path d="M 140 -234 L 136 -148 M 160 -234 L 158 -148 M 180 -234 L 181 -148"/>
+          </g>
+          <rect x="108" y="-242" width="106" height="17" rx="8.5" fill="#eebf7b" stroke="#9a693c" stroke-width="3.5"/>
+          <path d="M 116 -236 H 206" fill="none" stroke="#ffe7bd" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+
+          <use href="#daisy" transform="translate(158 -306) scale(1.32) rotate(-6)"/>
+          <use href="#daisy" transform="translate(188 -329) scale(1.46) rotate(8)"/>
+          <use href="#daisyPink" transform="translate(205 -302) scale(1.16) rotate(-10)"/>
+          <use href="#daisy" transform="translate(174 -288) scale(0.85) rotate(14)"/>
+        </g>
+
+        <!-- chain, chainring, near crank and pedal -->
+        <g fill="none" stroke-linecap="round">
+          <path id="chainTop" d="M -155 -73 L -30 -99" stroke="#83735f" stroke-width="3.2" stroke-dasharray="5 4"/>
+          <path id="chainBottom" d="M -155 -55 L -30 -57" stroke="#83735f" stroke-width="3.2" stroke-dasharray="5 4"/>
+          <circle cx="-155" cy="-64" r="10.5" fill="#8a7b66" stroke="#435d56" stroke-width="2.4"/>
+          <circle cx="-155" cy="-64" r="3.4" fill="#f2e3c6"/>
+        </g>
+
+        <g id="chainring" fill="#2e7d80" stroke="#f3ddb0" stroke-width="4">
+          <circle cx="-30" cy="-78" r="21"/>
+          <g fill="#f3ddb0" stroke="none" opacity="0.8">
+            <circle cx="-30" cy="-90" r="3.1"/>
+            <circle cx="-18.6" cy="-81.7" r="3.1"/>
+            <circle cx="-23" cy="-68.3" r="3.1"/>
+            <circle cx="-37" cy="-68.3" r="3.1"/>
+            <circle cx="-41.4" cy="-81.7" r="3.1"/>
+          </g>
+        </g>
+        <line id="crankNearArm" x1="-30" y1="-78" x2="2" y2="-78" stroke="#efddb9" stroke-width="9" stroke-linecap="round"/>
+        <g id="pedalNear">
+          <rect x="-18" y="-5" width="36" height="10" rx="5" fill="#2c4543"/>
+          <rect x="-8" y="-4" width="16" height="2.8" rx="1.4" fill="#f2e3c8" opacity="0.78"/>
+        </g>
+
+        <!-- tail -->
+        <g fill="none" stroke-linecap="round">
+          <path id="tailBase" stroke="#f3a046" stroke-width="28"/>
+          <path id="tailStripes" stroke="#d87425" stroke-width="25" stroke-dasharray="11 30" opacity="0.82"/>
+        </g>
+        <circle id="tailTip" r="11.5" fill="#fff0d7"/>
+
+        <!-- torso -->
+        <g transform="translate(-32 -332) rotate(-32)">
+          <ellipse rx="90" ry="57" fill="url(#furGrad)"/>
+          <g clip-path="url(#bodyClip)">
+            <g fill="none" stroke="#db7928" stroke-width="8.5" stroke-linecap="round" opacity="0.88">
+              <path d="M -78 -64 Q -72 -38 -58 -28"/>
+              <path d="M -50 -62 Q -44 -34 -30 -22"/>
+              <path d="M -22 -62 Q -16 -36 0 -22"/>
+              <path d="M 8 -60 Q 14 -38 28 -24"/>
+              <path d="M 36 -57 Q 42 -40 54 -28"/>
+            </g>
+            <ellipse cx="34" cy="31" rx="58" ry="29" fill="#fff3dd"/>
+            <path d="M -82 -18 Q -89 4 -72 24" fill="none" stroke="#ffd185" stroke-width="4" opacity="0.35" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- scarf ribbons -->
+        <g fill="none" stroke-linecap="round">
+          <path id="scarfShort" stroke="#5ec3bb" stroke-width="14"/>
+          <path id="scarfShortHi" stroke="#c7f1e9" stroke-width="3.2" stroke-dasharray="9 20" opacity="0.72"/>
+          <path id="scarfLong" stroke="#31a4a2" stroke-width="19"/>
+          <path id="scarfLongHi" stroke="#d9f5ef" stroke-width="4" stroke-dasharray="11 21" opacity="0.74"/>
+        </g>
+
+        <!-- near hind leg -->
+        <g id="legNear">
+          <path id="legNearThigh" fill="none" stroke="#f39b40" stroke-width="36" stroke-linecap="round"/>
+          <path id="legNearShin" fill="none" stroke="#f6a54b" stroke-width="28" stroke-linecap="round"/>
+          <path id="legNearSock" fill="none" stroke="#fff2dc" stroke-width="27" stroke-linecap="round"/>
+          <ellipse id="pawNear" rx="19.5" ry="11.5" fill="#fff4e1" stroke="#d5a475" stroke-width="2"/>
+        </g>
+
+        <!-- arms holding the handlebar -->
+        <g fill="none" stroke-linecap="round">
+          <path d="M 28 -374 C 50 -372 74 -340 86 -291" stroke="#e38936" stroke-width="23"/>
+          <path d="M 34 -364 C 58 -364 76 -336 64 -297" stroke="#f6a045" stroke-width="26"/>
+        </g>
+        <g>
+          <g transform="translate(86 -290) rotate(-38)">
+            <ellipse rx="15" ry="11" fill="#fff1da" stroke="#d6a677" stroke-width="2"/>
+            <path d="M -4 -6 l 4 6 M 4 -7 l 2 7" fill="none" stroke="#c99b6d" stroke-width="1.6" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(64 -296) rotate(-25)">
+            <ellipse rx="16" ry="11.5" fill="#fff4e2" stroke="#d6a677" stroke-width="2"/>
+            <path d="M -4 -6 l 4 6 M 4 -7 l 2 7" fill="none" stroke="#c99b6d" stroke-width="1.6" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- head -->
+        <g id="headGroup" data-expr="happy">
+          <g id="earL">
+            <path d="M 20 -472 Q 12 -508 22 -534 Q 46 -522 68 -492 Q 44 -480 20 -472 Z" fill="url(#furGrad)" stroke="#cf7527" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M 28 -484 Q 22 -506 27 -519 Q 42 -511 54 -492 Q 40 -486 28 -484 Z" fill="#ffc3a9"/>
+          </g>
+          <g id="earR">
+            <path d="M 92 -490 Q 108 -522 134 -530 Q 137 -500 132 -466 Q 112 -476 92 -490 Z" fill="url(#furGrad)" stroke="#cf7527" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M 101 -486 Q 112 -510 124 -515 Q 124 -496 121 -475 Q 111 -481 101 -486 Z" fill="#ffc3a9"/>
+          </g>
+          <path d="M 10 -438 C 10 -472 32 -492 66 -494 C 102 -496 134 -474 138 -438 C 142 -410 130 -384 104 -374 C 88 -367 68 -367 54 -372 C 26 -380 10 -404 10 -438 Z" fill="url(#furGrad)" stroke="#cf7527" stroke-width="3.5"/>
+          <g fill="none" stroke="#dc7b29" stroke-width="7.5" stroke-linecap="round">
+            <path d="M 59 -490 Q 56 -478 61 -468"/>
+            <path d="M 76 -494 L 76 -470"/>
+            <path d="M 93 -490 Q 96 -478 91 -468"/>
+            <path d="M 16 -448 Q 26 -445 34 -438"/>
+            <path d="M 14 -430 Q 24 -427 31 -420"/>
+          </g>
+          <ellipse cx="88" cy="-402" rx="36" ry="28" fill="#fff6e5"/>
+          <ellipse cx="33" cy="-414" rx="11" ry="6.5" fill="#ff8b75" opacity="0.32"/>
+          <ellipse cx="124" cy="-408" rx="10" ry="6" fill="#ff8b75" opacity="0.28"/>
+
+          <!-- eyebrows -->
+          <g class="brow brow-effort" fill="none" stroke="#a85d25" stroke-width="5.4" stroke-linecap="round">
+            <path d="M 42 -463 Q 53 -461 64 -453"/>
+            <path d="M 92 -451 Q 103 -459 114 -461"/>
+          </g>
+          <g class="brow brow-worried" fill="none" stroke="#a85d25" stroke-width="5.4" stroke-linecap="round">
+            <path d="M 42 -452 Q 53 -463 65 -462"/>
+            <path d="M 92 -461 Q 104 -462 114 -451"/>
+          </g>
+          <g class="brow brow-raised" fill="none" stroke="#a85d25" stroke-width="5.4" stroke-linecap="round">
+            <path d="M 42 -462 Q 54 -470 66 -463"/>
+            <path d="M 91 -461 Q 103 -468 115 -460"/>
+          </g>
+
+          <g id="eyes">
+            <g transform="translate(55 -440)">
+              <ellipse rx="10.5" ry="14" fill="url(#eyeGrad)"/>
+              <circle cx="-3.5" cy="-5" r="3.6" fill="#ffffff" opacity="0.95"/>
+              <circle cx="3" cy="4.5" r="1.7" fill="#ffffff" opacity="0.7"/>
+            </g>
+            <g transform="translate(102 -438)">
+              <ellipse rx="10.5" ry="14" fill="url(#eyeGrad)"/>
+              <circle cx="-3.5" cy="-5" r="3.6" fill="#ffffff" opacity="0.95"/>
+              <circle cx="3" cy="4.5" r="1.7" fill="#ffffff" opacity="0.7"/>
+            </g>
+            <g class="eye-star" fill="#fff7d6">
+              <path d="M 51 -447 l 1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6 z"/>
+              <path d="M 98 -445 l 1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6 z"/>
+            </g>
+          </g>
+
+          <g class="eyes-rest" fill="none" stroke="#5f3b2c" stroke-width="3" stroke-linecap="round">
+            <path d="M 44 -437 Q 55 -447 66 -437"/>
+            <path d="M 91 -435 Q 102 -445 113 -435"/>
+          </g>
+
+          <!-- nose -->
+          <path d="M 76 -429 Q 84 -434 92 -429 Q 93 -422 88 -417 Q 84 -413 80 -417 Q 75 -422 76 -429 Z" fill="#f58c86" stroke="#d16e6b" stroke-width="1.6" stroke-linejoin="round"/>
+
+          <!-- mouths for each mood -->
+          <g class="mouth m-happy">
+            <path d="M 84 -414 L 84 -408 M 84 -408 Q 77 -400 68 -406 M 84 -408 Q 91 -400 100 -406" fill="none" stroke="#8e4d3e" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M 76 -399 Q 84 -388 92 -399 Q 84 -394 76 -399 Z" fill="#7e3c33"/>
+            <ellipse cx="84" cy="-393.5" rx="4.6" ry="3" fill="#ff9fa0"/>
+          </g>
+          <g class="mouth m-grin">
+            <path d="M 84 -414 L 84 -404" fill="none" stroke="#8e4d3e" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M 67 -405 Q 84 -372 101 -405 Q 84 -397 67 -405 Z" fill="#7e3c33" stroke="#8e4d3e" stroke-width="2.2" stroke-linejoin="round"/>
+            <ellipse cx="84" cy="-391.5" rx="6.2" ry="4.2" fill="#ff9fa0"/>
+          </g>
+          <g class="mouth m-effort">
+            <path d="M 84 -414 L 84 -404" fill="none" stroke="#8e4d3e" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M 72 -402 Q 84 -408 96 -402 Q 96 -387 84 -385 Q 72 -387 72 -402 Z" fill="#fffaf0" stroke="#8e4d3e" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M 84 -405 V -386 M 73 -395 H 95" fill="none" stroke="#8e4d3e" stroke-width="1.7" stroke-linecap="round"/>
+          </g>
+          <g class="mouth m-brake">
+            <path d="M 84 -414 L 84 -404" fill="none" stroke="#8e4d3e" stroke-width="2.4" stroke-linecap="round"/>
+            <ellipse cx="84" cy="-393" rx="8.2" ry="9.6" fill="#7e3c33" stroke="#8e4d3e" stroke-width="2.2"/>
+            <ellipse cx="84" cy="-389.5" rx="4.8" ry="3.3" fill="#ff9fa0"/>
+          </g>
+          <g class="mouth m-rest">
+            <path d="M 84 -414 L 84 -407 M 84 -407 Q 77 -399 67 -405 M 84 -407 Q 91 -399 101 -405" fill="none" stroke="#8e4d3e" stroke-width="2.4" stroke-linecap="round"/>
+          </g>
+
+          <g fill="none" stroke="#7e4c35" stroke-width="1.8" stroke-linecap="round" opacity="0.58">
+            <path d="M 58 -412 Q 38 -420 18 -421"/>
+            <path d="M 56 -404 Q 34 -404 12 -404"/>
+            <path d="M 58 -396 Q 38 -388 20 -384"/>
+            <path d="M 119 -410 Q 138 -420 158 -421"/>
+            <path d="M 122 -402 Q 144 -404 166 -403"/>
+            <path d="M 119 -394 Q 138 -386 156 -381"/>
+          </g>
+
+          <g transform="translate(128 -492) rotate(12)">
+            <use href="#daisy" transform="scale(1.45)"/>
+          </g>
+          <use href="#daisy" transform="translate(118 -482) scale(0.8)"/>
+
+          <!-- uphill sweat drops -->
+          <g class="mood-fx fx-sweat">
+            <g class="sweat sweat-1">
+              <path d="M 153 -462 C 146 -453 144 -448 148 -443 C 153 -438 161 -442 159 -449 C 158 -453 155 -458 153 -462 Z" fill="#8fd5ef" stroke="#5faecb" stroke-width="2"/>
+              <path d="M 150 -451 Q 151 -447 154 -445" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+            </g>
+            <g class="sweat sweat-2">
+              <path d="M 171 -438 C 167 -432 166 -428 169 -425 C 172 -422 177 -425 176 -430 C 175 -433 173 -436 171 -438 Z" fill="#9bdbf2" stroke="#66b4cf" stroke-width="1.8"/>
+            </g>
+          </g>
+
+          <!-- speedy / downhill sparkles -->
+          <g class="mood-fx fx-joy">
+            <path class="star star-1" d="M -2 -516 l 3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3 z" fill="#ffe08a"/>
+            <path class="star star-2" d="M 158 -468 l 2.5 7 7 2.5 -7 2.5 -2.5 7 -2.5 -7 -7 -2.5 7 -2.5 z" fill="#fff3c4"/>
+            <path class="star star-3" d="M 146 -536 l 2.2 6.2 6.2 2.2 -6.2 2.2 -2.2 6.2 -2.2 -6.2 -6.2 -2.2 6.2 -2.2 z" fill="#ffe08a"/>
+          </g>
+
+          <!-- braking / speed-bump alert mark -->
+          <g class="mood-fx fx-alert" transform="translate(-6 -508)">
+            <g class="alert-badge">
+              <circle r="13.5" fill="#f39a44" stroke="#fff8ea" stroke-width="3"/>
+              <rect x="-2.2" y="-8.2" width="4.4" height="11" rx="2.2" fill="#fffaf0"/>
+              <circle cx="0" cy="6.2" r="2.4" fill="#fffaf0"/>
+            </g>
+            <g fill="none" stroke="#f4ad5c" stroke-width="3.2" stroke-linecap="round">
+              <path d="M -22 -6 L -14 -3"/>
+              <path d="M -20 8 L -13 4"/>
+              <path d="M 22 -6 L 14 -3"/>
+              <path d="M 20 8 L 13 4"/>
+            </g>
+          </g>
+
+          <!-- resting zzz -->
+          <g class="mood-fx fx-rest" fill="#6f9b8b" font-family="'Avenir Next','Segoe UI',sans-serif" font-weight="800">
+            <text class="z z1" x="148" y="-506" font-size="15">z</text>
+            <text class="z z2" x="164" y="-526" font-size="20">z</text>
+            <text class="z z3" x="182" y="-550" font-size="25">Z</text>
+          </g>
+        </g>
+
+        <!-- scarf wrap at the neck -->
+        <g fill="none" stroke-linecap="round">
+          <path d="M -8 -384 Q 20 -362 52 -378" stroke="#2f9f9e" stroke-width="24"/>
+          <path d="M 0 -381 Q 22 -366 44 -375" stroke="#7fe0d5" stroke-width="5" opacity="0.6"/>
+          <circle cx="0" cy="-385" r="13" fill="#2b9998" stroke="#1f7f83" stroke-width="2.5"/>
+          <path d="M -5 -389 Q 0 -394 6 -389" stroke="#8be6da" stroke-width="3.5" opacity="0.7"/>
+        </g>
+
+        <!-- bell ringing waves -->
+        <g id="ringFx" class="ring-fx" fill="none" stroke="#fff6dc" stroke-width="3.6" stroke-linecap="round">
+          <circle class="ring-wave" cx="102" cy="-298" r="24"/>
+          <circle class="ring-wave" cx="102" cy="-298" r="24"/>
+        </g>
+      </g>
+
+      <!-- petals -->
+      <g id="petalLayer" aria-hidden="true"></g>
+
+      <!-- bell bubble -->
+      <g id="bubbleAnchor" transform="translate(1004 324) rotate(3)" aria-hidden="true">
+        <g id="bellBubble" class="bell-bubble">
+          <path d="M -40 18 L -66 38 L -18 20 Z" fill="#fff8e9" stroke="#2f5c4c" stroke-width="2.5" stroke-linejoin="round"/>
+          <rect x="-64" y="-30" width="136" height="50" rx="25" fill="#fff8e9" stroke="#2f5c4c" stroke-width="2.5"/>
+          <path d="M -38 19 H -20" fill="none" stroke="#fff8e9" stroke-width="4.5" stroke-linecap="round"/>
+          <text x="4" y="4" text-anchor="middle" font-family="'Avenir Next','PingFang SC','Microsoft YaHei',sans-serif" font-size="22" font-weight="700" fill="#2f5c4c">叮铃～</text>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">
+        <svg viewBox="0 0 32 32">
+          <ellipse cx="16" cy="21" rx="7.2" ry="6" fill="#fff8ea"/>
+          <ellipse cx="7.4" cy="14.2" rx="3" ry="3.9" transform="rotate(-22 7.4 14.2)" fill="#fff8ea"/>
+          <ellipse cx="12.7" cy="9.1" rx="3" ry="3.9" transform="rotate(-7 12.7 9.1)" fill="#fff8ea"/>
+          <ellipse cx="19.3" cy="9.1" rx="3" ry="3.9" transform="rotate(7 19.3 9.1)" fill="#fff8ea"/>
+          <ellipse cx="24.6" cy="14.2" rx="3" ry="3.9" transform="rotate(22 24.6 14.2)" fill="#fff8ea"/>
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <h1 class="brand-title">橘猫的绿道日记</h1>
+        <p class="brand-sub">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusText">公园绿道 · 骑行中</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <div class="weather" role="img" aria-label="天气：晴，24度，微风">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.2" fill="#f7b34a"/>
+          <g fill="none" stroke="#f2a53e" stroke-width="2" stroke-linecap="round">
+            <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/>
+          </g>
+        </svg>
+        <span>晴 24°C</span>
+        <span class="weather-sep weather-extra" aria-hidden="true"></span>
+        <span class="weather-extra">微风</span>
+      </div>
+      <button class="icon-btn" id="fsBtn" type="button" aria-label="进入全屏" title="全屏">
+        <svg class="icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5V9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15M15 20h3.5a1.5 1.5 0 0 0 1.5-1.5V15"/>
+        </svg>
+        <svg class="icon-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 9h3.5A1.5 1.5 0 0 0 9 7.5V4M20 9h-3.5A1.5 1.5 0 0 1 15 7.5V4M4 15h3.5A1.5 1.5 0 0 1 9 16.5V20M20 15h-3.5a1.5 1.5 0 0 0-1.5 1.5V20"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <aside class="trail-hud" id="trailHud" data-kind="flat" aria-label="绿道路况">
+    <div class="trail-icon" aria-hidden="true">
+      <svg class="ic-flat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 16c2.2-3.4 4.4-3.4 6.6 0s4.4 3.4 6.6 0 2.9-2.4 3.8-1.5"/>
+        <path d="M6 8h12" stroke-dasharray="2 3.2"/>
+      </svg>
+      <svg class="ic-uphill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 18L16 6"/>
+        <path d="M9 6h7v7"/>
+      </svg>
+      <svg class="ic-downhill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 6l11 11"/>
+        <path d="M16 9v8H8"/>
+      </svg>
+      <svg class="ic-crest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 20V4"/>
+        <path d="M6 5c4-2 7 2 11 0v8c-4 2-7-2-11 0"/>
+      </svg>
+      <svg class="ic-bump" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 16c1.5-5 4.4-8 9-8s7.5 3 9 8"/>
+        <path d="M4 19.5h16" stroke-dasharray="2 3.2"/>
+      </svg>
+    </div>
+    <div class="trail-copy">
+      <span class="trail-kicker">绿道路况</span>
+      <span class="trail-state" id="trailState"><span id="trailLabel" aria-live="polite">平路</span><span class="trail-grade" id="trailGrade"></span></span>
+    </div>
+    <div class="trail-profile" aria-hidden="true">
+      <svg viewBox="0 0 160 44">
+        <path id="trailArea" fill="#75b58c" fill-opacity="0.24" stroke="none"/>
+        <path id="trailLine" fill="none" stroke="#5fa283" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <g id="trailTicks" fill="#e99a56"></g>
+        <g id="trailMarker"><circle r="4.8" fill="#f29946" stroke="#fff8ec" stroke-width="2"/></g>
+      </svg>
+    </div>
+  </aside>
+
+  <aside class="stats" aria-label="骑行数据">
+    <div class="stat">
+      <div class="stat-label">时速</div>
+      <div class="stat-value"><span class="stat-number" id="speedValue">15.0</span><span class="stat-unit">km/h</span></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">里程</div>
+      <div class="stat-value"><span class="stat-number" id="distValue">0.00</span><span class="stat-unit">km</span></div>
+    </div>
+  </aside>
+
+  <div class="dock" role="group" aria-label="骑行控制">
+    <div class="speed-control">
+      <span class="speed-label" aria-hidden="true">慢悠悠</span>
+      <input id="speedSlider" type="range" min="0.5" max="1.8" step="0.05" value="1" aria-label="骑行速度">
+      <span class="speed-label" aria-hidden="true">飞起来</span>
+    </div>
+    <span class="dock-divider" aria-hidden="true"></span>
+    <button class="dock-btn pause" id="pauseBtn" type="button" aria-label="暂停骑行" aria-pressed="false" title="暂停 / 继续（空格）">
+      <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <rect x="6.5" y="5" width="4" height="14" rx="1.6"/>
+        <rect x="13.5" y="5" width="4" height="14" rx="1.6"/>
+      </svg>
+      <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M8.2 5.4c0-.9 1-1.5 1.8-1l8.4 5.6c.7.5.7 1.5 0 2L10 17.6c-.8.5-1.8-.1-1.8-1V5.4z"/>
+      </svg>
+      <span class="btn-label" id="pauseLabel">暂停</span>
+    </button>
+    <button class="dock-btn bell" id="bellBtn" type="button" aria-label="按车铃" title="按车铃（B）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6.2 16.4h11.6l-1.4-2.2v-3.6a4.4 4.4 0 0 0-8.8 0v3.6l-1.4 2.2z"/>
+        <path d="M10 19.2a2.2 2.2 0 0 0 4 0M12 3.2v1.6"/>
+      </svg>
+      <span class="btn-label">叮铃</span>
+    </button>
+  </div>
+
+  <div class="hint" aria-hidden="true">
+    <span><kbd>空格</kbd> 暂停</span>
+    <span class="dot">·</span>
+    <span><kbd>B</kbd> 叮铃</span>
+    <span class="dot">·</span>
+    <span><kbd>←</kbd><kbd>→</kbd> 调速</span>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rad = (deg) => deg * Math.PI / 180;
+  const mod = (v, m) => ((v % m) + m) % m;
+  const TAU = Math.PI * 2;
+  const f = (n) => (Math.round(n * 10) / 10).toString();
+  const approach = (value, target, maxDelta) => {
+    if (value < target) return Math.min(target, value + maxDelta);
+    if (value > target) return Math.max(target, value - maxDelta);
+    return target;
+  };
+
+  const BASE_PX_PER_SEC = 250;   // world scroll speed at 1.0x  (15 km/h)
+  const PX_PER_METER = 60;
+  const WHEEL_R = 64;
+  const CRANK_R = 32;
+  const CRANK_RATIO = 0.62;
+  const BB = { x: -30, y: -78 };
+  const HIP = { x: -86, y: -288 };
+  const THIGH = 122;
+  const SHIN = 122;
+  const PEDAL_OFFSET = { x: 3, y: -13 };
+
+  /* ---- world terrain: one 4000px lap with a hill, a crest, a descent and two speed bumps ---- */
+  const RIDER_SCENE_X = 790;
+  const RIDER_BASE_Y = 724;
+  const TERRAIN_PERIOD = 4000;
+  const TERRAIN_TOP_Y = 636;
+  const TERRAIN_MID_Y = 756;
+  const WHEEL_HALF = 155;
+  const HILL_UP = { start: 1620, end: 2120, gain: 50 };
+  const HILL_DOWN = { start: 2420, end: 2920, gain: 50 };
+  const BUMPS = [
+    { center: 1200, half: 95, height: 8.5 },
+    { center: 3470, half: 95, height: 8.5 }
+  ];
+  const BUMP_ZONE_PAD = 190;
+  const DRIVE_ACCEL = 1.2;
+  const RIDE_EASE_DECEL = 0.95;
+  const BRAKE_DECEL = 1.0;
+
+  function hillHeightAt(p) {
+    const q = mod(p, TERRAIN_PERIOD);
+    const rise = (start, end, gain) => {
+      const u = clamp((q - start) / (end - start), 0, 1);
+      return gain * 0.5 * (1 - Math.cos(Math.PI * u));
+    };
+    return rise(HILL_UP.start, HILL_UP.end, HILL_UP.gain) - rise(HILL_DOWN.start, HILL_DOWN.end, HILL_DOWN.gain);
+  }
+  function hillSlopeAt(p) {
+    const q = mod(p, TERRAIN_PERIOD);
+    let s = 0;
+    if (q > HILL_UP.start && q < HILL_UP.end) {
+      const L = HILL_UP.end - HILL_UP.start;
+      const u = (q - HILL_UP.start) / L;
+      s += HILL_UP.gain * Math.PI / (2 * L) * Math.sin(Math.PI * u);
+    }
+    if (q > HILL_DOWN.start && q < HILL_DOWN.end) {
+      const L = HILL_DOWN.end - HILL_DOWN.start;
+      const u = (q - HILL_DOWN.start) / L;
+      s -= HILL_DOWN.gain * Math.PI / (2 * L) * Math.sin(Math.PI * u);
+    }
+    return s;
+  }
+  function bumpHeightAt(p) {
+    const q = mod(p, TERRAIN_PERIOD);
+    let h = 0;
+    for (const b of BUMPS) {
+      const u = (q - b.center) / b.half;
+      if (u > -1 && u < 1) h += b.height * 0.5 * (1 + Math.cos(Math.PI * u));
+    }
+    return h;
+  }
+  function bumpSlopeAt(p) {
+    const q = mod(p, TERRAIN_PERIOD);
+    let s = 0;
+    for (const b of BUMPS) {
+      const u = (q - b.center) / b.half;
+      if (u > -1 && u < 1) s += -b.height * Math.PI / (2 * b.half) * Math.sin(Math.PI * u);
+    }
+    return s;
+  }
+  function elevationAt(p) { return hillHeightAt(p) + bumpHeightAt(p); }
+  function slopeAt(p) { return hillSlopeAt(p) + bumpSlopeAt(p); }
+
+  function featureAt(p) {
+    const q = mod(p, TERRAIN_PERIOD);
+    for (const b of BUMPS) {
+      if (Math.abs(q - b.center) < b.half + BUMP_ZONE_PAD) {
+        return { kind: 'bump', label: '减速带', grade: '咯噔', bump: b };
+      }
+    }
+    if (q >= HILL_UP.start && q < HILL_UP.end) {
+      const pct = Math.max(1, Math.round(hillSlopeAt(q) * 100));
+      return { kind: 'uphill', label: '上坡', grade: pct + '%', bump: null };
+    }
+    if (q >= HILL_UP.end && q < HILL_DOWN.start) {
+      return { kind: 'crest', label: '坡顶', grade: '前方下坡', bump: null };
+    }
+    if (q >= HILL_DOWN.start && q < HILL_DOWN.end) {
+      const pct = Math.max(1, Math.round(-hillSlopeAt(q) * 100));
+      return { kind: 'downhill', label: '下坡', grade: pct + '%', bump: null };
+    }
+    return { kind: 'flat', label: '平路', grade: '', bump: null };
+  }
+
+  function bumpContactAt(p) {
+    let v = 0;
+    for (const b of BUMPS) {
+      for (const off of [-WHEEL_HALF, WHEEL_HALF]) {
+        const u = (mod(p + off, TERRAIN_PERIOD) - b.center) / b.half;
+        if (u > -1 && u < 1) v = Math.max(v, 0.5 * (1 + Math.cos(Math.PI * u)));
+      }
+    }
+    return v;
+  }
+
+  function riderPoseAt(p) {
+    const hRear = elevationAt(p - WHEEL_HALF);
+    const hFront = elevationAt(p + WHEEL_HALF);
+    return {
+      lift: (hRear + hFront) / 2,
+      angle: -Math.atan((hFront - hRear) / (2 * WHEEL_HALF)) * 180 / Math.PI
+    };
+  }
+
+  function targetSpeedAt(p, contact) {
+    const gradeFactor = 1 - clamp(hillSlopeAt(p) * 1.55, -0.2, 0.2);
+    const bumpFactor = 1 - 0.12 * contact;
+    return state.targetSpeed * gradeFactor * bumpFactor;
+  }
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const state = {
+    distance: 0,
+    targetSpeed: 1,
+    currentSpeed: reduceMotion ? 0 : 1,
+    mode: reduceMotion ? 'paused' : 'riding',
+    lastTime: performance.now(),
+    realTime: 0,
+    ambientClock: 0,
+    flutterPhase: 0,
+    tailPhase: 0,
+    bellAt: -10,
+    crankAngle: 0,
+    bumpAt: -10,
+    bumpInside: {},
+    expression: reduceMotion ? 'rest' : 'happy',
+    pose: { lift: 0, angle: 0 },
+    feature: { kind: 'flat', label: '平路', grade: '', bump: null },
+    bumpContact: 0,
+    faceTilt: 0,
+    faceLift: 0,
+    earFlat: 0,
+    eyeScale: 1,
+    viewport: { x: RIDER_SCENE_X, baseY: RIDER_BASE_Y, scale: 1 },
+    bubbleBase: { x: 1004, y: 324, rotate: 3, scale: 1 }
+  };
+
+  const dom = {
+    layers: $$('.layer').map((el) => ({
+      el,
+      speed: parseFloat(el.dataset.speed || '1'),
+      period: parseFloat(el.dataset.period || '1600')
+    })),
+    brand: $('.brand'),
+    rider: $('#rider'),
+    rearSpokes: $('#rearSpokes'),
+    frontSpokes: $('#frontSpokes'),
+    chainring: $('#chainring'),
+    crankNearArm: $('#crankNearArm'),
+    crankFarArm: $('#crankFarArm'),
+    pedalNear: $('#pedalNear'),
+    pedalFar: $('#pedalFar'),
+    legFar: {
+      thigh: $('#legFarThigh'), shin: $('#legFarShin'), sock: $('#legFarSock'), paw: $('#pawFar')
+    },
+    legNear: {
+      thigh: $('#legNearThigh'), shin: $('#legNearShin'), sock: $('#legNearSock'), paw: $('#pawNear')
+    },
+    brakeGlow: $('#brakeGlow'),
+    tailBase: $('#tailBase'),
+    tailStripes: $('#tailStripes'),
+    tailTip: $('#tailTip'),
+    headGroup: $('#headGroup'),
+    eyes: $('#eyes'),
+    earL: $('#earL'),
+    earR: $('#earR'),
+    scarfLong: $('#scarfLong'),
+    scarfLongHi: $('#scarfLongHi'),
+    scarfShort: $('#scarfShort'),
+    scarfShortHi: $('#scarfShortHi'),
+    chainTop: $('#chainTop'),
+    chainBottom: $('#chainBottom'),
+    sunRays: $('#sunRays'),
+    speedStreaks: $('#speedStreaks'),
+    speedStreakLines: $$('.streak'),
+    dust: [$('#dust0'), $('#dust1'), $('#dust2')],
+    bellBubble: $('#bellBubble'),
+    bellHit: $('#bellHit'),
+    ringFx: $('#ringFx'),
+    bubbleAnchor: $('#bubbleAnchor'),
+    butterflyLayer: $('#butterflyLayer'),
+    butterflyTemplate: $('#butterflyTemplate'),
+    petalLayer: $('#petalLayer'),
+    terrainPeriod: $('#terrainPeriod'),
+    terrainPeriodCopy: $('#terrainPeriodCopy'),
+    trailHud: $('#trailHud'),
+    trailLabel: $('#trailLabel'),
+    trailGrade: $('#trailGrade'),
+    trailMarker: $('#trailMarker'),
+    trailLine: $('#trailLine'),
+    trailArea: $('#trailArea'),
+    trailTicks: $('#trailTicks'),
+    speedSlider: $('#speedSlider'),
+    pauseBtn: $('#pauseBtn'),
+    pauseLabel: $('#pauseLabel'),
+    bellBtn: $('#bellBtn'),
+    fsBtn: $('#fsBtn'),
+    speedValue: $('#speedValue'),
+    distValue: $('#distValue'),
+    statusText: $('#statusText'),
+    duckBobs: $$('.duck-bob')
+  };
+
+  /* ------------------------------------------------------------
+     tiny deterministic RNG so the first frame looks composed
+  ------------------------------------------------------------ */
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rng = mulberry32(20260614);
+
+  /* ------------------------------------------------------------
+     butterflies
+  ------------------------------------------------------------ */
+  const butterflySpecs = [
+    { x: 286, y: 566, color: '#ffe39a', phase: 0.3, scale: 1.16 },
+    { x: 778, y: 522, color: '#ffc7b3', phase: 2.1, scale: 1.08 },
+    { x: 1210, y: 552, color: '#c4e8ff', phase: 4.0, scale: 1.18 },
+    { x: 1462, y: 604, color: '#ffe39a', phase: 5.4, scale: 1.0 }
+  ];
+
+  function makeButterflies() {
+    if (!dom.butterflyTemplate) return;
+    for (let copy = 0; copy < 2; copy++) {
+      for (const spec of butterflySpecs) {
+        const node = dom.butterflyTemplate.cloneNode(true);
+        node.removeAttribute('id');
+        node.setAttribute('class', 'butterfly');
+        node.querySelectorAll('.wing path').forEach((p) => p.setAttribute('fill', spec.color));
+        dom.butterflyLayer.appendChild(node);
+        dom.butterflies = dom.butterflies || [];
+        dom.butterflies.push({
+          el: node,
+          wingL: node.querySelector('.wing-l'),
+          wingR: node.querySelector('.wing-r'),
+          x: spec.x + copy * 1600,
+          y: spec.y,
+          phase: spec.phase + copy * 0.73,
+          scale: spec.scale
+        });
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------
+     petals
+  ------------------------------------------------------------ */
+  const petalColors = ['#fff1db', '#ffd4c8', '#ffe5b2', '#f9c6c0', '#ffffff'];
+  const petalCount = reduceMotion ? 6 : 14;
+  dom.petals = [];
+
+  function buildPetals() {
+    for (let i = 0; i < petalCount; i++) {
+      const el = document.createElementNS(SVG_NS, 'path');
+      el.setAttribute('d', 'M -10 0 C -6 -8 3 -10 10 -3 C 7 6 -2 9 -10 0 Z');
+      el.setAttribute('fill', petalColors[i % petalColors.length]);
+      dom.petalLayer.appendChild(el);
+      dom.petals.push({
+        el,
+        x: -20 + rng() * 1680,
+        y: 70 + rng() * 700,
+        fall: 7 + rng() * 16,
+        drift: 9 + rng() * 17,
+        sway: 9 + rng() * 17,
+        phase: rng() * TAU,
+        rot: rng() * 360,
+        spin: (rng() - 0.5) * 78,
+        scale: 0.6 + rng() * 0.62,
+        opacity: 0.58 + rng() * 0.36
+      });
+      el.setAttribute('fill-opacity', dom.petals[i].opacity.toFixed(2));
+    }
+  }
+
+  function advancePetals(dt) {
+    for (const p of dom.petals) {
+      p.x -= (p.drift + state.currentSpeed * 19) * dt;
+      p.y += p.fall * dt;
+      p.rot += p.spin * dt * (0.55 + state.currentSpeed * 0.5);
+      p.phase += dt * 1.8;
+      if (p.x < -46) {
+        p.x = 1626 + rng() * 36;
+        p.y = 70 + rng() * 690;
+      }
+      if (p.y > 842) {
+        p.y = 54 + rng() * 90;
+        p.x = -20 + rng() * 1680;
+      }
+    }
+  }
+
+  function renderPetals() {
+    for (const p of dom.petals) {
+      const x = p.x + Math.sin(p.phase) * p.sway;
+      const squash = 0.62 + 0.38 * Math.abs(Math.sin(p.phase * 1.3 + 0.6));
+      p.el.setAttribute(
+        'transform',
+        `translate(${f(x)} ${f(p.y)}) rotate(${f(p.rot)}) scale(${p.scale.toFixed(2)} ${(p.scale * squash).toFixed(2)})`
+      );
+    }
+  }
+
+  /* ------------------------------------------------------------
+     world terrain rendering (one 4000px lap, tiled twice)
+  ------------------------------------------------------------ */
+  function svgEl(tag, attrs = {}) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const key in attrs) node.setAttribute(key, attrs[key]);
+    return node;
+  }
+
+  function terrainTopY(x) { return TERRAIN_TOP_Y - elevationAt(x); }
+  function terrainMidY(x) { return TERRAIN_MID_Y - elevationAt(x); }
+
+  function pointsToPath(points) {
+    let d = '';
+    for (let i = 0; i < points.length; i++) {
+      d += (i === 0 ? 'M ' : ' L ') + points[i][0].toFixed(1) + ' ' + points[i][1].toFixed(1);
+    }
+    return d;
+  }
+
+  function addSlopeLabel(parent, text, x) {
+    const y = terrainTopY(x) + 50;
+    const angle = -Math.atan(slopeAt(x)) * 180 / Math.PI;
+    const label = svgEl('text', {
+      x: 0, y: 0, 'text-anchor': 'middle',
+      'font-family': "'KaiTi','STKaiti','Kaiti SC','Noto Serif SC',serif",
+      'font-size': 30, 'font-weight': 700, 'letter-spacing': 5,
+      fill: '#fff8e8', opacity: 0.7,
+      transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(2)})`
+    });
+    label.textContent = text;
+    parent.appendChild(label);
+  }
+
+  function addBumpBar(parent, bump) {
+    const group = svgEl('g', { class: 'road-bump' });
+    const from = bump.center - bump.half + 18;
+    const to = bump.center + bump.half - 18;
+    const pts = [];
+    for (let x = from; x <= to + 0.1; x += 8) {
+      pts.push([x, RIDER_BASE_Y - elevationAt(x)]);
+    }
+    const barD = pointsToPath(pts);
+    group.appendChild(svgEl('path', {
+      d: barD, fill: 'none', stroke: '#8e6c3b', 'stroke-width': 46,
+      'stroke-linecap': 'round', opacity: 0.22, transform: 'translate(0 5)'
+    }));
+    group.appendChild(svgEl('path', {
+      d: barD, fill: 'none', stroke: '#a8752f', 'stroke-width': 44,
+      'stroke-linecap': 'round'
+    }));
+    group.appendChild(svgEl('path', {
+      d: barD, fill: 'none', stroke: '#ffd166', 'stroke-width': 36,
+      'stroke-linecap': 'round'
+    }));
+    const slashes = svgEl('g', {
+      fill: 'none', stroke: '#5b4937', 'stroke-width': 7.2, 'stroke-linecap': 'round'
+    });
+    for (let i = 0; i < 9; i++) {
+      const x = bump.center - 70 + i * 17.5;
+      const y = RIDER_BASE_Y - elevationAt(x);
+      const angle = -Math.atan(slopeAt(x)) * 180 / Math.PI;
+      slashes.appendChild(svgEl('line', {
+        x1: -7.2, y1: -14.5, x2: 7.2, y2: 14.5,
+        transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(2)})`
+      }));
+    }
+    group.appendChild(slashes);
+    parent.appendChild(group);
+  }
+
+  function addPawPrint(parent, x, y, angle, scale) {
+    const g = svgEl('g', {
+      fill: '#fff4de', opacity: 0.56,
+      transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(2)}) scale(${scale})`
+    });
+    g.appendChild(svgEl('path', { d: 'M 0 2 C -8 2 -12 8 -8 13 C -4 17 4 17 8 13 C 12 8 8 2 0 2 Z' }));
+    g.appendChild(svgEl('ellipse', { cx: -8.5, cy: -3.2, rx: 3.1, ry: 4.2, transform: 'rotate(-22 -8.5 -3.2)' }));
+    g.appendChild(svgEl('ellipse', { cx: -3, cy: -8, rx: 3.2, ry: 4.4, transform: 'rotate(-8 -3 -8)' }));
+    g.appendChild(svgEl('ellipse', { cx: 3.4, cy: -8, rx: 3.2, ry: 4.4, transform: 'rotate(10 3.4 -8)' }));
+    g.appendChild(svgEl('ellipse', { cx: 8.8, cy: -3, rx: 3.1, ry: 4.2, transform: 'rotate(24 8.8 -3)' }));
+    parent.appendChild(g);
+  }
+
+  function buildTerrain() {
+    const host = dom.terrainPeriod;
+    if (!host) return;
+    host.textContent = '';
+
+    // 1. road ribbon
+    const topPoints = [];
+    for (let x = -24; x <= TERRAIN_PERIOD + 24; x += 12) topPoints.push([x, terrainTopY(x)]);
+    topPoints.push([TERRAIN_PERIOD + 24, terrainTopY(TERRAIN_PERIOD + 24)]);
+    const topD = pointsToPath(topPoints);
+    const roadD = topD + ` L ${TERRAIN_PERIOD + 24} 940 L -24 940 Z`;
+    host.appendChild(svgEl('path', { d: roadD, fill: 'url(#pathGrad)' }));
+
+    // soft far edge + light catching the top of the path
+    host.appendChild(svgEl('path', {
+      d: topD, fill: 'none', stroke: '#b59462', 'stroke-width': 8,
+      opacity: 0.3, transform: 'translate(0 5)'
+    }));
+    host.appendChild(svgEl('path', {
+      d: topD, fill: 'none', stroke: '#fff3d7', 'stroke-width': 3.5,
+      'stroke-linecap': 'round', opacity: 0.72
+    }));
+
+    // painted slope hints in the lower lane
+    addSlopeLabel(host, '上坡', 1840);
+    addSlopeLabel(host, '下坡', 2640);
+
+    // speed-bump bars ride in the wheel lane (the same lane the kitten uses)
+    for (const bump of BUMPS) addBumpBar(host, bump);
+
+    // centre dashes: pathLength=4000 and a 125-unit repeat make the loop seamless
+    const centerPoints = [];
+    for (let x = 0; x <= TERRAIN_PERIOD; x += 12) centerPoints.push([x, terrainMidY(x)]);
+    const centerD = pointsToPath(centerPoints);
+    host.appendChild(svgEl('path', {
+      d: centerD, fill: 'none', stroke: '#fff8e8', 'stroke-width': 9,
+      'stroke-linecap': 'round', 'stroke-dasharray': '60 65',
+      pathLength: 4000, opacity: 0.88
+    }));
+
+    // tiny pebbles and pale specks
+    const rngT = mulberry32(0xC0FFEE);
+    const speckGroup = svgEl('g');
+    for (let i = 0; i < 28; i++) {
+      const x = rngT() * TERRAIN_PERIOD;
+      const off = 46 + rngT() * 148;
+      const pale = rngT() > 0.68;
+      speckGroup.appendChild(svgEl('ellipse', {
+        cx: (x - 12).toFixed(1), cy: (terrainTopY(x) + off).toFixed(1),
+        rx: (4.5 + rngT() * 8.5).toFixed(1), ry: (1.7 + rngT() * 1.7).toFixed(1),
+        fill: pale ? '#fff3d9' : '#c3a87b',
+        opacity: (pale ? 0.38 + rngT() * 0.2 : 0.34 + rngT() * 0.18).toFixed(2)
+      }));
+    }
+    host.appendChild(speckGroup);
+
+    // a scatter of little fallen leaves
+    const leafGroup = svgEl('g');
+    const leafColors = ['#e9a25c', '#f1b867', '#b9cf7e', '#d99552', '#f2c172'];
+    for (let i = 0; i < 9; i++) {
+      const x = 60 + rngT() * (TERRAIN_PERIOD - 120);
+      const off = 58 + rngT() * 120;
+      const rot = -Math.atan(slopeAt(x)) * 180 / Math.PI + (rngT() - 0.5) * 122;
+      const leaf = svgEl('path', {
+        d: 'M -9 0 C -5 -6 4 -7 10 -1 C 5 5 -4 6 -9 0 Z',
+        fill: leafColors[i % leafColors.length],
+        opacity: 0.7,
+        transform: `translate(${x.toFixed(1)} ${(terrainTopY(x) + off).toFixed(1)}) rotate(${rot.toFixed(1)})`
+      });
+      leafGroup.appendChild(leaf);
+    }
+    host.appendChild(leafGroup);
+
+    // paw-print trail painted on the path
+    const printsA = [430, 488, 546, 604, 662];
+    const printsB = [2880, 2938, 2996, 3054];
+    [printsA, printsB].forEach((prints, groupIndex) => {
+      prints.forEach((x, i) => {
+        const off = 148 + (i % 2) * 16 + groupIndex * 2;
+        addPawPrint(host, x, terrainTopY(x) + off, (i % 2 ? 10 : -8), 0.82);
+      });
+    });
+
+    // repeat the whole lap 4000px further along (a real cloned group works in every browser)
+    if (dom.terrainPeriodCopy) {
+      dom.terrainPeriodCopy.textContent = '';
+      for (const child of Array.from(host.children)) {
+        dom.terrainPeriodCopy.appendChild(child.cloneNode(true));
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------
+     mini route profile in the road-condition card
+  ------------------------------------------------------------ */
+  const TRAIL_VIEW_W = 160;
+  const TRAIL_VIEW_BASE = 38;
+  const TRAIL_VIEW_TOP = 6;
+  const TRAIL_MAX_H = 52;
+
+  function trailPointAt(p) {
+    const q = mod(p, TERRAIN_PERIOD);
+    return {
+      x: q / TERRAIN_PERIOD * TRAIL_VIEW_W,
+      y: TRAIL_VIEW_BASE - elevationAt(q) / TRAIL_MAX_H * (TRAIL_VIEW_BASE - TRAIL_VIEW_TOP)
+    };
+  }
+
+  function buildTrailProfile() {
+    if (!dom.trailLine) return;
+    const pts = [];
+    for (let i = 0; i <= 100; i++) {
+      const p = TERRAIN_PERIOD * i / 100;
+      const x = TRAIL_VIEW_W * i / 100;
+      const y = TRAIL_VIEW_BASE - elevationAt(p) / TRAIL_MAX_H * (TRAIL_VIEW_BASE - TRAIL_VIEW_TOP);
+      pts.push([x, y]);
+    }
+    const lineD = pointsToPath(pts);
+    dom.trailLine.setAttribute('d', lineD);
+    dom.trailArea.setAttribute('d', lineD + ` L ${TRAIL_VIEW_W} 42 L 0 42 Z`);
+    if (dom.trailTicks) {
+      dom.trailTicks.textContent = '';
+      for (const b of BUMPS) {
+        const pt = trailPointAt(b.center);
+        dom.trailTicks.appendChild(svgEl('circle', {
+          cx: pt.x.toFixed(1), cy: (pt.y - 2.4).toFixed(1), r: 1.7
+        }));
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------
+     mood / expression helpers
+  ------------------------------------------------------------ */
+  const EYE_SCALE = { happy: 1, speedy: 1.04, uphill: 0.92, downhill: 1.1, brake: 1.12, bump: 1.14, rest: 1 };
+  const HEAD_TILT = { happy: 0, speedy: -1.6, uphill: 2.3, downhill: -2.6, brake: -2.2, bump: 0, rest: 0 };
+  const HEAD_LIFT = { happy: 0, speedy: -1, uphill: 2, downhill: -2.5, brake: -1.5, bump: 0, rest: 0 };
+  const EAR_FLAT = { happy: 0, speedy: 3.5, uphill: 2.2, downhill: -2.5, brake: 7.5, bump: 4.5, rest: 0.6 };
+
+  function computeExpression() {
+    if (state.mode === 'braking') return 'brake';
+    if (state.mode === 'paused') return 'rest';
+    if (state.feature.kind === 'bump') return 'bump';
+    if (state.feature.kind === 'uphill') return 'uphill';
+    if (state.feature.kind === 'downhill') return 'downhill';
+    if (state.currentSpeed > 1.26) return 'speedy';
+    return 'happy';
+  }
+
+  function refreshTerrainState() {
+    const p = RIDER_SCENE_X + state.distance;
+    state.pose = riderPoseAt(p);
+    state.bumpContact = bumpContactAt(p);
+    state.feature = featureAt(p);
+    state.expression = computeExpression();
+  }
+
+  function updateBumpContacts(p) {
+    for (let bi = 0; bi < BUMPS.length; bi++) {
+      const bump = BUMPS[bi];
+      for (let wi = 0; wi < 2; wi++) {
+        const off = wi === 0 ? -WHEEL_HALF : WHEEL_HALF;
+        const u = (mod(p + off, TERRAIN_PERIOD) - bump.center) / bump.half;
+        const inside = u > -1 && u < 1;
+        const key = bi + '-' + wi;
+        if (inside && !state.bumpInside[key]) state.bumpAt = state.realTime;
+        state.bumpInside[key] = inside;
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------
+     geometry helpers for the pedalling legs
+  ------------------------------------------------------------ */
+  function setLineEnd(el, x2, y2) {
+    el.setAttribute('x2', f(x2));
+    el.setAttribute('y2', f(y2));
+  }
+
+  function updateLeg(els, hip, pedal, far) {
+    const target = { x: pedal.x + PEDAL_OFFSET.x, y: pedal.y + PEDAL_OFFSET.y };
+    let dx = target.x - hip.x;
+    let dy = target.y - hip.y;
+    let d = Math.hypot(dx, dy);
+    const maxD = THIGH + SHIN - 1;
+    if (d > maxD) {
+      const s = maxD / d;
+      target.x = hip.x + dx * s;
+      target.y = hip.y + dy * s;
+      dx = target.x - hip.x;
+      dy = target.y - hip.y;
+      d = maxD;
+    }
+    const ux = dx / d;
+    const uy = dy / d;
+    const a = (THIGH * THIGH - SHIN * SHIN + d * d) / (2 * d);
+    const h = Math.sqrt(Math.max(0, THIGH * THIGH - a * a));
+    const mx = hip.x + a * ux;
+    const my = hip.y + a * uy;
+    const k1 = { x: mx + h * uy, y: my - h * ux };
+    const k2 = { x: mx - h * uy, y: my + h * ux };
+    const knee = k1.x >= k2.x ? k1 : k2;
+
+    els.thigh.setAttribute('d', `M ${f(hip.x)} ${f(hip.y)} L ${f(knee.x)} ${f(knee.y)}`);
+    els.shin.setAttribute('d', `M ${f(knee.x)} ${f(knee.y)} L ${f(target.x)} ${f(target.y)}`);
+
+    const sx = knee.x - target.x;
+    const sy = knee.y - target.y;
+    const sl = Math.hypot(sx, sy) || 1;
+    const sockStart = { x: target.x + (sx / sl) * 27, y: target.y + (sy / sl) * 27 };
+    els.sock.setAttribute('d', `M ${f(sockStart.x)} ${f(sockStart.y)} L ${f(target.x)} ${f(target.y)}`);
+    els.paw.setAttribute('transform', `translate(${f(target.x)} ${f(target.y)}) rotate(${far ? -6 : -10})`);
+  }
+
+  /* ------------------------------------------------------------
+     rider updates
+  ------------------------------------------------------------ */
+  function updateRider() {
+    const wheelAng = state.distance / WHEEL_R;
+    const wheelDeg = wheelAng * 180 / Math.PI;
+    const crankAng = state.crankAngle;
+    const crankDeg = crankAng * 180 / Math.PI;
+    const cp = Math.cos(crankAng);
+    const sp = Math.sin(crankAng);
+    const viewport = state.viewport;
+    const pose = state.pose;
+
+    // the whole rider rises and tilts with the path; lifts a little extra for bumps
+    dom.rider.setAttribute(
+      'transform',
+      `translate(${viewport.x} ${f(viewport.baseY - pose.lift)}) rotate(${pose.angle.toFixed(2)}) scale(${viewport.scale})`
+    );
+    dom.bubbleAnchor.setAttribute(
+      'transform',
+      `translate(${state.bubbleBase.x} ${f(state.bubbleBase.y - pose.lift * viewport.scale)}) rotate(${state.bubbleBase.rotate}) scale(${state.bubbleBase.scale})`
+    );
+
+    dom.rearSpokes.setAttribute('transform', `rotate(${f(wheelDeg)})`);
+    dom.frontSpokes.setAttribute('transform', `rotate(${f(wheelDeg)})`);
+    dom.chainring.setAttribute('transform', `rotate(${f(crankDeg)} -30 -78)`);
+
+    const pNear = { x: BB.x + CRANK_R * cp, y: BB.y + CRANK_R * sp };
+    const pFar = { x: BB.x - CRANK_R * cp, y: BB.y - CRANK_R * sp };
+    setLineEnd(dom.crankNearArm, pNear.x, pNear.y);
+    setLineEnd(dom.crankFarArm, pFar.x, pFar.y);
+    dom.pedalNear.setAttribute('transform', `translate(${f(pNear.x)} ${f(pNear.y)})`);
+    dom.pedalFar.setAttribute('transform', `translate(${f(pFar.x)} ${f(pFar.y)})`);
+
+    updateLeg(dom.legNear, HIP, pNear, false);
+    updateLeg(dom.legFar, HIP, pFar, true);
+
+    const chainShift = mod(crankAng * 32, 9);
+    dom.chainTop.setAttribute('stroke-dashoffset', f(-chainShift));
+    dom.chainBottom.setAttribute('stroke-dashoffset', f(chainShift));
+
+    // brake glow flickers while the brakes are being squeezed
+    const braking = state.mode === 'braking';
+    const brakePulse = braking
+      ? (0.55 + 0.25 * Math.sin(state.realTime * 24)) * clamp(state.currentSpeed / 0.2, 0.3, 1)
+      : 0;
+    dom.brakeGlow.setAttribute('opacity', brakePulse.toFixed(2));
+
+    // tail
+    const tp = state.tailPhase;
+    const s1 = Math.sin(tp);
+    const s2 = Math.sin(tp * 1.25 + 0.8);
+    const s3 = Math.sin(tp * 0.85 + 2.1);
+    const tailD =
+      `M -114 -318 ` +
+      `C ${f(-158 - 8 * s1)} ${f(-300 + 6 * s1)}, ${f(-220 - 10 * s1)} ${f(-322 - 6 * s2)}, ${f(-234 - 9 * s2)} ${f(-376 - 8 * s1)} ` +
+      `C ${f(-246 - 10 * s2)} ${f(-424 + 8 * s3)}, ${f(-224 - 8 * s3)} ${f(-474 + 8 * s2)}, ${f(-186 - 7 * s3)} ${f(-484 + 6 * s1)} ` +
+      `C ${f(-160 - 7 * s2)} ${f(-492 + 7 * s3)}, ${f(-138 - 6 * s1)} ${f(-474 + 8 * s3)}, ${f(-148 - 5 * s1)} ${f(-454 + 8 * s2)}`;
+    dom.tailBase.setAttribute('d', tailD);
+    dom.tailStripes.setAttribute('d', tailD);
+    dom.tailTip.setAttribute('cx', f(-148 - 5 * s1));
+    dom.tailTip.setAttribute('cy', f(-454 + 8 * s2));
+
+    // scarf ribbons
+    const fp = state.flutterPhase;
+    const v1 = Math.sin(fp);
+    const v2 = Math.sin(fp * 1.32 + 0.7);
+    const v3 = Math.sin(fp * 0.8 + 2.0);
+    const longD =
+      `M -2 -388 ` +
+      `C -32 ${f(-404 + 12 * v1)}, -58 ${f(-378 + 12 * v2)}, -88 ${f(-396 + 8 * v1)} ` +
+      `S ${f(-124 - 4 * v3)} ${f(-418 + 10 * v2)}, ${f(-154 - 4 * v1)} ${f(-402 + 10 * v1)}`;
+    const shortD =
+      `M -2 -378 ` +
+      `C -24 ${f(-366 + 8 * v2)}, -44 ${f(-344 + 10 * v1)}, -70 ${f(-352 + 9 * v2)} ` +
+      `S ${f(-98 - 3 * v3)} ${f(-370 + 11 * v1)}, ${f(-122 - 3 * v1)} ${f(-356 + 10 * v2)}`;
+    dom.scarfLong.setAttribute('d', longD);
+    dom.scarfLongHi.setAttribute('d', longD);
+    dom.scarfShort.setAttribute('d', shortD);
+    dom.scarfShortHi.setAttribute('d', shortD);
+
+    // head bob, a happy wobble when the bell rings, and a jolt on the bumps
+    const expression = state.expression;
+    const bellAge = state.realTime - state.bellAt;
+    let bellBob = 0;
+    let bellTilt = 0;
+    let twitch = 0;
+    if (bellAge >= 0 && bellAge < 1.0) {
+      const decay = Math.exp(-bellAge * 6.6);
+      bellBob = Math.sin(bellAge * 38) * decay * 2.7;
+      bellTilt = Math.sin(bellAge * 30) * decay * 2.4;
+      twitch = Math.sin(bellAge * 36 + 0.5) * decay * 5.6;
+    }
+    const bumpAge = state.realTime - state.bumpAt;
+    let joltBob = 0;
+    let joltTilt = 0;
+    if (bumpAge >= 0 && bumpAge < 0.85) {
+      const decay = Math.exp(-bumpAge * 7.2);
+      joltBob = Math.sin(bumpAge * 34) * decay * 4.6;
+      joltTilt = Math.sin(bumpAge * 29) * decay * 2.2;
+    }
+
+    let headBob;
+    let headTilt;
+    if (expression === 'rest') {
+      if (reduceMotion && state.mode === 'paused') {
+        headBob = bellBob;
+        headTilt = bellTilt;
+      } else {
+        headBob = Math.sin(state.realTime * 1.7) * 1.7 + bellBob;
+        headTilt = Math.sin(state.realTime * 0.8) * 1.1 + bellTilt;
+      }
+    } else {
+      headBob = Math.sin(crankAng * 2) * 1.6 + bellBob + joltBob + state.faceLift;
+      headTilt = Math.sin(crankAng) * 1.0 + bellTilt + joltTilt + state.faceTilt;
+    }
+
+    if (dom.headGroup.getAttribute('data-expr') !== expression) {
+      dom.headGroup.setAttribute('data-expr', expression);
+    }
+    dom.headGroup.setAttribute('transform', `translate(0 ${f(headBob)}) rotate(${f(headTilt)} 44 -384)`);
+
+    const earFlat = state.earFlat;
+    const earBaseL = Math.sin(tp * 0.8 + 0.4) * 1.1;
+    const earBaseR = Math.sin(tp * 0.75 + 1.6) * 1.1;
+    dom.earL.setAttribute('transform', `rotate(${f(earBaseL + earFlat + twitch)} 36 -484)`);
+    dom.earR.setAttribute('transform', `rotate(${f(earBaseR - earFlat - twitch)} 112 -488)`);
+
+    // blink (the closed "resting" eyes are separate shapes toggled by CSS)
+    const blinkT = state.realTime % 4.7;
+    let eyeScale = 1;
+    if (blinkT > 4.4) {
+      const p = (blinkT - 4.4) / 0.3;
+      if (p < 0.3) eyeScale = lerp(1, 0.12, p / 0.3);
+      else if (p < 0.56) eyeScale = 0.12;
+      else eyeScale = lerp(0.12, 1, clamp((p - 0.56) / 0.44, 0, 1));
+    }
+    const eyeExprScale = state.eyeScale;
+    dom.eyes.setAttribute(
+      'transform',
+      `translate(78 -439) scale(${eyeExprScale.toFixed(3)} ${(eyeExprScale * eyeScale).toFixed(3)}) translate(-78 439)`
+    );
+
+    // speed-dependent wind streaks and wheel dust
+    const speedFactor = clamp(state.currentSpeed, 0, 2.2);
+    const streakOpacity = clamp((speedFactor - 1.0) * 0.56, 0, 0.5);
+    dom.speedStreaks.setAttribute('opacity', streakOpacity.toFixed(2));
+    if (streakOpacity > 0.01) {
+      dom.speedStreakLines.forEach((el, i) => {
+        el.setAttribute('stroke-dashoffset', f((state.distance * (1.05 + i * 0.15)) % 134));
+      });
+    }
+
+    const baseDust = clamp((speedFactor - 0.35) / 1.15, 0, 1);
+    const brakeDust = braking ? 0.5 * clamp(state.currentSpeed / 0.5, 0, 1) + 0.1 : 0;
+    const dustStrength = clamp(Math.max(baseDust, brakeDust), 0, 1);
+    for (let i = 0; i < 3; i++) {
+      const cycle = ((state.distance / 255) + i / 3) % 1;
+      const dust = dom.dust[i];
+      const x = -196 - cycle * 62;
+      const y = -5 - cycle * 30;
+      dust.setAttribute('r', f(5 + cycle * 13));
+      dust.setAttribute('cx', f(x));
+      dust.setAttribute('cy', f(y));
+      dust.setAttribute('opacity', (Math.pow(1 - cycle, 1.6) * 0.3 * dustStrength).toFixed(3));
+    }
+  }
+
+  function updateWorld() {
+    // scrolling parallax layers
+    for (const layer of dom.layers) {
+      const offset = -((state.distance * layer.speed) % layer.period);
+      layer.el.setAttribute('transform', `translate(${offset.toFixed(2)} 0)`);
+    }
+
+    // sun
+    dom.sunRays.setAttribute('transform', `rotate(${f(state.ambientClock * 2.6)})`);
+
+    // butterflies
+    if (dom.butterflies) {
+      const t = state.ambientClock;
+      for (const b of dom.butterflies) {
+        const bx = b.x + Math.sin(t * 0.55 + b.phase) * 46 + Math.sin(t * 0.21 + b.phase * 1.3) * 18;
+        const by = b.y + Math.sin(t * 1.15 + b.phase * 1.7) * 22 + Math.cos(t * 0.33 + b.phase) * 8;
+        const rot = Math.sin(t * 0.9 + b.phase) * 8;
+        b.el.setAttribute('transform', `translate(${f(bx)} ${f(by)}) rotate(${f(rot)}) scale(${b.scale})`);
+        const flap = 0.16 + 0.84 * Math.abs(Math.sin(t * 8.2 + b.phase * 2.1));
+        b.wingL.setAttribute('transform', `scale(${flap.toFixed(3)} 1)`);
+        b.wingR.setAttribute('transform', `scale(${(-flap).toFixed(3)} 1)`);
+      }
+    }
+
+    // ducks gently bobbing
+    for (const d of dom.duckBobs) {
+      const ph = parseFloat(d.dataset.phase || '0');
+      const bob = Math.sin(state.ambientClock * 2.2 + ph) * 2.1;
+      d.setAttribute('transform', `translate(0 ${bob.toFixed(2)})`);
+    }
+  }
+
+  /* ------------------------------------------------------------
+     HUD
+  ------------------------------------------------------------ */
+  let hud = { speed: '', dist: '', label: '', grade: '', kind: '' };
+
+  function updateHud() {
+    const speedText = (BASE_PX_PER_SEC / PX_PER_METER * 3.6 * state.currentSpeed).toFixed(1);
+    const distText = (state.distance / PX_PER_METER / 1000).toFixed(2);
+    if (hud.speed !== speedText) {
+      hud.speed = speedText;
+      dom.speedValue.textContent = speedText;
+    }
+    if (hud.dist !== distText) {
+      hud.dist = distText;
+      dom.distValue.textContent = distText;
+    }
+
+    const feature = state.feature;
+    if (hud.kind !== feature.kind) {
+      hud.kind = feature.kind;
+      dom.trailHud.dataset.kind = feature.kind;
+    }
+    if (hud.label !== feature.label) {
+      hud.label = feature.label;
+      dom.trailLabel.textContent = feature.label;
+    }
+    if (hud.grade !== feature.grade) {
+      hud.grade = feature.grade;
+      dom.trailGrade.textContent = feature.grade;
+    }
+    const point = trailPointAt(RIDER_SCENE_X + state.distance);
+    dom.trailMarker.setAttribute('transform', `translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})`);
+  }
+
+  /* ------------------------------------------------------------
+     UI wiring
+  ------------------------------------------------------------ */
+  function setSliderFill(value) {
+    const min = parseFloat(dom.speedSlider.min);
+    const max = parseFloat(dom.speedSlider.max);
+    const fill = ((value - min) / (max - min)) * 100;
+    dom.speedSlider.style.setProperty('--fill', fill.toFixed(1) + '%');
+    dom.speedSlider.setAttribute('aria-valuetext', '速度 ' + (15 * value).toFixed(1) + ' 公里每小时');
+  }
+
+  function setSpeed(value) {
+    state.targetSpeed = clamp(Number(value), 0.5, 1.8);
+    dom.speedSlider.value = state.targetSpeed.toFixed(2);
+    setSliderFill(state.targetSpeed);
+  }
+
+  function applyDriveUI() {
+    const mode = state.mode;
+    const paused = mode === 'paused';
+    const braking = mode === 'braking';
+    document.body.classList.toggle('is-paused', paused);
+    document.body.classList.toggle('is-braking', braking);
+    dom.pauseBtn.classList.toggle('is-paused', paused);
+    dom.pauseBtn.classList.toggle('is-braking', braking);
+    dom.pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+    dom.pauseBtn.setAttribute(
+      'aria-label',
+      paused ? '继续骑行' : braking ? '取消刹车并继续骑行' : '刹车并暂停骑行'
+    );
+    dom.pauseBtn.setAttribute(
+      'title',
+      paused ? '继续骑行（空格）' : braking ? '取消刹车，继续骑行（空格）' : '刹车并暂停（空格）'
+    );
+    dom.pauseLabel.textContent = paused ? '继续' : braking ? '刹车中' : '暂停';
+    dom.statusText.textContent = paused ? '公园绿道 · 小憩中' : braking ? '公园绿道 · 减速中' : '公园绿道 · 骑行中';
+  }
+
+  function setMode(nextMode) {
+    if (state.mode === nextMode) return;
+    state.mode = nextMode;
+    if (nextMode === 'paused') state.currentSpeed = 0;
+    applyDriveUI();
+  }
+
+  function toggleDrive() {
+    // riding -> brake gently to a stop; braking -> cancel; paused -> start again
+    if (state.mode === 'riding') setMode('braking');
+    else setMode('riding');
+  }
+
+  let audioCtx = null;
+  let masterGain = null;
+
+  function ensureAudio() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) {
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.3;
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function bellStrike(ctx, at, amp) {
+    const partials = [
+      { freq: 1480, gain: 0.055, decay: 0.62 },
+      { freq: 2220, gain: 0.11, decay: 0.7 },
+      { freq: 3150, gain: 0.15, decay: 0.55 },
+      { freq: 4640, gain: 0.055, decay: 0.34 },
+      { freq: 6060, gain: 0.022, decay: 0.22 }
+    ];
+    for (const part of partials) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(part.freq, at);
+      osc.frequency.exponentialRampToValueAtTime(part.freq * 0.992, at + part.decay);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(part.gain * amp, at + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + part.decay);
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(at);
+      osc.stop(at + part.decay + 0.05);
+    }
+  }
+
+  function playBellSound() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t0 = ctx.currentTime + 0.02;
+    bellStrike(ctx, t0, 1);
+    bellStrike(ctx, t0 + 0.17, 0.88);
+  }
+
+  function replay(el, cls) {
+    el.classList.remove(cls);
+    // reading a layout value restarts the CSS animation
+    void el.getBoundingClientRect();
+    el.classList.add(cls);
+  }
+
+  function ringBell() {
+    playBellSound();
+    state.bellAt = state.realTime;
+    replay(dom.bellBubble, 'show');
+    replay(dom.ringFx, 'show');
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  function updateFullscreenUI() {
+    const active = Boolean(document.fullscreenElement);
+    dom.fsBtn.classList.toggle('is-fullscreen', active);
+    dom.fsBtn.setAttribute('aria-label', active ? '退出全屏' : '进入全屏');
+    dom.fsBtn.setAttribute('title', active ? '退出全屏' : '全屏');
+  }
+
+  function updateViewportTweaks() {
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    if (window.innerHeight < 520 && aspect > 1.4) {
+      // short landscape windows: lift the rider a little so the dock never covers the wheels
+      state.viewport = { x: 790, baseY: 676, scale: 0.88 };
+      state.bubbleBase = { x: 1002, y: 300, rotate: 3, scale: 1 };
+    } else if (aspect < 0.68) {
+      state.viewport = { x: 800, baseY: 724, scale: 0.82 };
+      state.bubbleBase = { x: 862, y: 152, rotate: 0, scale: 0.8 };
+    } else if (aspect < 0.9) {
+      state.viewport = { x: 794, baseY: 724, scale: 0.94 };
+      state.bubbleBase = { x: 1002, y: 320, rotate: 3, scale: 1 };
+    } else {
+      state.viewport = { x: 790, baseY: 724, scale: 1 };
+      state.bubbleBase = { x: 1004, y: 324, rotate: 3, scale: 1 };
+    }
+
+    // the road-condition card sits just under the brand, clear of the kitten
+    const topbar = $('.topbar');
+    if (dom.trailHud && topbar && dom.brand) {
+      const top = Math.max(76, topbar.offsetTop + dom.brand.offsetTop + dom.brand.offsetHeight + 10);
+      dom.trailHud.style.top = Math.round(top) + 'px';
+    }
+  }
+
+  /* ------------------------------------------------------------
+     main loop
+  ------------------------------------------------------------ */
+  function advance(dt) {
+    state.realTime += dt;
+    const pBefore = RIDER_SCENE_X + state.distance;
+    const contactBefore = bumpContactAt(pBefore);
+
+    if (state.mode === 'riding') {
+      const target = targetSpeedAt(pBefore, contactBefore);
+      const rate = target > state.currentSpeed ? DRIVE_ACCEL : RIDE_EASE_DECEL;
+      state.currentSpeed = approach(state.currentSpeed, target, rate * dt);
+    } else if (state.mode === 'braking') {
+      state.currentSpeed = Math.max(0, state.currentSpeed - BRAKE_DECEL * dt);
+    } else {
+      state.currentSpeed = 0;
+    }
+
+    const delta = BASE_PX_PER_SEC * state.currentSpeed * dt;
+    if (delta > 0) {
+      state.distance += delta;
+      if (state.mode === 'riding') {
+        // pedalling is synchronized with the ground, but only while actually driving
+        state.crankAngle += (delta / WHEEL_R) * CRANK_RATIO;
+      } else if (state.mode === 'braking') {
+        // coast: stop pedalling and let the feet settle to level pedals
+        const level = Math.round(state.crankAngle / Math.PI) * Math.PI;
+        state.crankAngle = lerp(state.crankAngle, level, 1 - Math.exp(-dt * 7.5));
+      }
+    }
+
+    if (state.mode === 'braking' && state.currentSpeed <= 0.012) {
+      state.currentSpeed = 0;
+      setMode('paused');
+    }
+
+    const pAfter = RIDER_SCENE_X + state.distance;
+    updateBumpContacts(pAfter);
+    refreshTerrainState();
+
+    // ease the face muscles between moods so the expression changes feel alive
+    state.faceTilt = approach(state.faceTilt, HEAD_TILT[state.expression] || 0, 11 * dt);
+    state.faceLift = approach(state.faceLift, HEAD_LIFT[state.expression] || 0, 11 * dt);
+    state.earFlat = approach(state.earFlat, EAR_FLAT[state.expression] || 0, 14 * dt);
+    state.eyeScale = approach(state.eyeScale, EYE_SCALE[state.expression] || 1, 3.6 * dt);
+
+    // keep the world gently alive even while resting, unless reduced motion is requested
+    if (!(reduceMotion && state.mode === 'paused')) {
+      const resting = state.mode === 'paused';
+      const wind = resting ? 0.05 : state.currentSpeed;
+      state.ambientClock += dt * (resting ? 0.5 : 0.65 + state.currentSpeed * 0.4);
+      state.flutterPhase += dt * (1.9 + wind * 3.8);
+      state.tailPhase += dt * (1.2 + wind * 1.3);
+      advancePetals(dt * (resting ? 0.45 : 1));
+    }
+  }
+
+  function render() {
+    updateWorld();
+    updateRider();
+    renderPetals();
+    updateHud();
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - state.lastTime) / 1000));
+    state.lastTime = now;
+    advance(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  /* ------------------------------------------------------------
+     events
+  ------------------------------------------------------------ */
+  dom.speedSlider.addEventListener('input', () => {
+    setSpeed(dom.speedSlider.value);
+  });
+
+  dom.pauseBtn.addEventListener('click', toggleDrive);
+  dom.bellBtn.addEventListener('click', ringBell);
+  dom.bellHit.addEventListener('click', ringBell);
+  dom.fsBtn.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', updateFullscreenUI);
+  window.addEventListener('resize', updateViewportTweaks, { passive: true });
+  window.addEventListener('load', updateViewportTweaks);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.repeat && (e.code === 'Space' || e.key === 'b' || e.key === 'B')) return;
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (e.code === 'Space') {
+      e.preventDefault();
+      toggleDrive();
+    } else if (e.key === 'b' || e.key === 'B') {
+      ringBell();
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      if (tag === 'INPUT') return;
+      e.preventDefault();
+      setSpeed(state.targetSpeed + 0.05);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      if (tag === 'INPUT') return;
+      e.preventDefault();
+      setSpeed(state.targetSpeed - 0.05);
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    state.lastTime = performance.now();
+  });
+
+  /* ------------------------------------------------------------
+     boot
+  ------------------------------------------------------------ */
+  makeButterflies();
+  buildPetals();
+  buildTerrain();
+  buildTrailProfile();
+  setSpeed(1);
+  applyDriveUI();
+  updateViewportTweaks();
+  updateFullscreenUI();
+  updateBumpContacts(RIDER_SCENE_X + state.distance);
+  refreshTerrainState();
+  updateWorld();
+  updateRider();
+  renderPetals();
+  updateHud();
+
+  state.lastTime = performance.now();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
